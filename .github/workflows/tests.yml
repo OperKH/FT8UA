@@ -1,0 +1,107 @@
+# Черга п. 18: швидкий набір tools/test_quick.sh і короткий замір декодера (40 циклів).
+# Без збірки APK/jar, без ключа підпису, без секретів і без платного аналізу. Червоне видно в GitHub (Actions).
+# Економія хвилин (автор 13.11, «оптимізуй»): ~11 хв на запуск, а комітів буває 100+ на день — безкоштовні 2000 хв/міс
+# закінчились би за 2–3 дні. Тому: щоночі (усі коміти за добу разом) + вручну + PR. Сесії Claude і так ганяють
+# test_quick.sh перед кожною збіркою. Декодер порівнюється з main добу тому.
+name: Tests
+on:
+  schedule:
+    - cron: '17 1 * * *'   # щоночі 03:17 за Києвом
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    name: test_quick.sh
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }   # tools/version.sh notes бере примітки з історії
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }   # оболонка ПК (avaje-webview) потребує JDK 25
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - name: Playwright (Chromium) для тестів екрана
+        run: |
+          npm install -g playwright@1 > /dev/null
+          playwright install --with-deps chromium > /dev/null
+      - name: android.jar API 33 (публічний SDK, лише для javac; без збірки APK)
+        continue-on-error: true
+        run: |
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          [ -f "$SDK/platforms/android-33/android.jar" ] || yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-33" > /dev/null
+          ls -l "$SDK/platforms/android-33/android.jar"
+      - name: tools/test_quick.sh
+        run: |
+          set +e +o pipefail
+          # Android — лише javac проти android.jar з SDK раннера (APK не збирається)
+          AJ=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/platforms/android-33/android.jar 2>/dev/null || ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)
+          export ANDROID_JAR=$AJ
+          echo "android.jar: ${AJ:-немає}"
+          bash tools/test_quick.sh 2>&1 | grep -v "Picked up" | tee quick.txt
+          r=${PIPESTATUS[0]}
+          { echo '### Швидкий набір'; echo '```'; grep -E "✗|ЗЕЛЕН|OK|ПРОВАЛ|⚠|Час|НАБІР" quick.txt | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $r
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-quick-log
+          path: |
+            quick.txt
+            uitest/*.log
+
+  decoder:
+    name: Декодер (40 циклів)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - name: Синтетичний ефір і декодування (цей коміт)
+        run: |
+          mkdir -p /tmp/new/c /tmp/new/t
+          javac --release 8 -encoding UTF-8 -nowarn -d /tmp/new/c $(find core/src -name '*.java')
+          javac -encoding UTF-8 -nowarn -cp /tmp/new/c -d /tmp/new/t test/DecoderBench.java
+          java -cp /tmp/new/c:/tmp/new/t DecoderBench gen /tmp/air 40 2026 > /dev/null
+          java -cp /tmp/new/c:/tmp/new/t DecoderBench decode /tmp/air > /tmp/new.txt
+      - name: Попередній коміт — той самий ефір
+        run: |
+          B=$(git rev-list -1 --before="25 hours ago" HEAD)   # стан main добу тому (нічний запуск)
+          [ "$B" = "$(git rev-parse HEAD)" ] && { echo "за добу змін немає"; exit 0; }
+          [ -n "$B" ] || { echo "попереднього коміту немає"; exit 0; }
+          echo "попередній: $B"
+          git worktree add -q /tmp/old "$B"
+          mkdir -p /tmp/old/c /tmp/old/t
+          javac --release 8 -encoding UTF-8 -nowarn -d /tmp/old/c $(find /tmp/old/core/src -name '*.java') || { echo "попередній не компілюється — порівнюю лише хибні"; exit 0; }
+          javac -encoding UTF-8 -nowarn -cp /tmp/old/c -d /tmp/old/t /tmp/old/test/DecoderBench.java || exit 0
+          java -cp /tmp/old/c:/tmp/old/t DecoderBench decode /tmp/air > /tmp/old.txt
+      - name: Поріг — не гірше, ніж добу тому, хибних 0
+        run: python3 tools/bench_gate.py /tmp/air /tmp/new.txt /tmp/old.txt
+
+  coverage:
+    name: Покриття (JaCoCo, лише звіт)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: Журнал/QSL/опції і fuzz (K11, K12)
+        run: |
+          set +e
+          bash tools/coverage.sh 2>&1 | grep -v "Picked up" | tee cov.txt
+          { echo '### Покриття коду тестами (без порогу)'; echo '```'; grep -vE "^\s*$" cov.txt | tail -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for t in logdata fuzz; do grep -E "✗|ЗЕЛЕНІ|ПРОВАЛЕНО" coverage/work/$t.txt; done
+          ! grep -q "ПРОВАЛЕНО" coverage/work/logdata.txt coverage/work/fuzz.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-html
+          path: coverage/

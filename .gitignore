@@ -1,0 +1,46 @@
+# збірка
+*.class
+cls/
+out/
+android/app/proj/smali/
+android/app/proj/build/
+android/app/proj/assets/
+wbuild/
+*.apk
+*.jar.tmp
+# ключі й паролі — ніколи в репозиторій
+*.jks
+*.keystore
+*.pk8
+*.p12
+pass.txt
+*.pem
+.env
+# тестові прогони й записи
+apptest/
+imptest/
+devtest/
+uitest/
+run*/
+rt/
+*.wav
+*.log
+__pycache__/
+cls_ui/
+dcls_ui/
+tcls/
+dcls/
+ref20/
+shots/
+acls/
+mig/
+.claude/
+android/swl/proj/assets/
+android/swl/proj/smali/
+android/swl/proj/build/
+# покриття (tools/coverage.sh) і кеш JaCoCo
+coverage/
+.cache/
+logdatatest/
+fuzztest/
+docs/review/dyzain/0.1.2/

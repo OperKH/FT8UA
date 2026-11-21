@@ -1,0 +1,386 @@
+Sov Mil Order of Malta|Мальтійський орден|
+Spratly Islands China|Острови Спратлі|
+Monaco|Монако|MC
+Agalega & St. Brandon|Агалега і Сен-Брандон|MU
+Mauritius|Маврикій|MU
+Rodriguez Island|Острів Родригес|MU
+Equatorial Guinea|Екваторіальна Гвінея|GQ
+Annobon Island|Острів Аннобон|GQ
+Fiji|Фіджі|FJ
+Conway Reef|Риф Конвей|FJ
+Rotuma Island|Острів Ротума|FJ
+Kingdom of Eswatini|Есватіні|SZ
+Tunisia|Туніс|TN
+Vietnam|В'єтнам|VN
+Guinea|Гвінея|GN
+Bouvet|Острів Буве|BV
+Peter 1 Island|Острів Петра I|AQ
+Azerbaijan|Азербайджан|AZ
+Georgia|Грузія|GE
+Montenegro|Чорногорія|ME
+Sri Lanka|Шрі-Ланка|LK
+ITU HQ|Штаб-квартира МСЕ|UN
+United Nations HQ|Штаб-квартира ООН|UN
+Vienna Intl Ctr|Віденський міжнародний центр|UN
+Timor - Leste|Тимор-Лешті|TL
+Israel|Ізраїль|IL
+Libya|Лівія|LY
+Cyprus|Кіпр|CY
+Tanzania|Танзанія|TZ
+Nigeria|Нігерія|NG
+Madagascar|Мадагаскар|MG
+Mauritania|Мавританія|MR
+Niger|Нігер|NE
+Togo|Того|TG
+Samoa|Самоа|WS
+Uganda|Уганда|UG
+Kenya|Кенія|KE
+Senegal|Сенегал|SN
+Jamaica|Ямайка|JM
+Yemen|Ємен|YE
+Lesotho|Лесото|LS
+Malawi|Малаві|MW
+Algeria|Алжир|DZ
+Barbados|Барбадос|BB
+Maldives|Мальдіви|MV
+Guyana|Гаяна|GY
+Croatia|Хорватія|HR
+Ghana|Гана|GH
+Malta|Мальта|MT
+Zambia|Замбія|ZM
+Kuwait|Кувейт|KW
+Sierra Leone|Сьєрра-Леоне|SL
+West Malaysia|Західна Малайзія|MY
+East Malaysia|Східна Малайзія|MY
+Nepal|Непал|NP
+Dem. Rep. of the Congo|ДР Конго|CD
+Burundi|Бурунді|BI
+Singapore|Сінгапур|SG
+Rwanda|Руанда|RW
+Trinidad & Tobago|Тринідад і Тобаго|TT
+Botswana|Ботсвана|BW
+Tonga|Тонга|TO
+Oman|Оман|OM
+Bhutan|Бутан|BT
+United Arab Emirates|ОАЕ|AE
+Qatar|Катар|QA
+Bahrain|Бахрейн|BH
+Pakistan|Пакистан|PK
+Scarborough Reef China|Риф Скарборо|
+Taiwan China|Тайвань|TW
+Pratas Island|Острів Пратас|TW
+XinJiang China|Китай (Сіньцзян)|CN
+XiZang China|Китай (Тибет)|CN
+BeiJing China|Китай (Пекін)|CN
+HeiLongJiang China|Китай (Хейлунцзян)|CN
+JiLin China|Китай (Цзілінь)|CN
+LiaoNing China|Китай (Ляонін)|CN
+TianJin China|Китай (Тяньцзінь)|CN
+NeiMengGu China|Китай (Внутрішня Монголія)|CN
+HeBei China|Китай (Хебей)|CN
+ShiJiaZhuang HeBei China|Китай (Шицзячжуан)|CN
+ShanXi China|Китай (Шаньсі)|CN
+ShangHai China|Китай (Шанхай)|CN
+ShanDong China|Китай (Шаньдун)|CN
+JiangSu China|Китай (Цзянсу)|CN
+SuZhou JiangSu China|Китай (Сучжоу)|CN
+ZheJiang China|Китай (Чжецзян)|CN
+JiangXi China|Китай (Цзянсі)|CN
+FuJian China|Китай (Фуцзянь)|CN
+AnHui China|Китай (Аньхой)|CN
+HeNan China|Китай (Хенань)|CN
+HuBei China|Китай (Хубей)|CN
+HuNan China|Китай (Хунань)|CN
+GuangDong China|Китай (Гуандун)|CN
+ShenZhen China|Китай (Шеньчжень)|CN
+GuangXi China|Китай (Гуансі)|CN
+HaiNan China|Китай (Хайнань)|CN
+SiChuan China|Китай (Сичуань)|CN
+ChongQing China|Китай (Чунцін)|CN
+GuiZhou China|Китай (Гуйчжоу)|CN
+YunNan China|Китай (Юньнань)|CN
+ShaanXi China|Китай (Шеньсі)|CN
+GanSu China|Китай (Ганьсу)|CN
+Qingyang GanSu China|Китай (Ціньян)|CN
+NingXia China|Китай (Нінся)|CN
+YinChuan NingXia China|Китай (Іньчуань)|CN
+QingHai China|Китай (Цінхай)|CN
+China|Китай|CN
+Nauru|Науру|NR
+Andorra|Андорра|AD
+The Gambia|Гамбія|GM
+Bahamas|Багами|BS
+Mozambique|Мозамбік|MZ
+Chile|Чилі|CL
+San Felix & San Ambrosio|Сан-Фелікс і Сан-Амбросіо|CL
+Easter Island|Острів Пасхи|CL
+Juan Fernandez Islands|Острови Хуан-Фернандес|CL
+Antarctica|Антарктида|AQ
+Cuba|Куба|CU
+Morocco|Марокко|MA
+Bolivia|Болівія|BO
+Portugal|Португалія|PT
+Madeira Islands|Мадейра|PT
+Azores|Азорські острови|PT
+Uruguay|Уругвай|UY
+Sable Island|Острів Сейбл|CA
+St. Paul Island|Острів Сент-Пол|CA
+Angola|Ангола|AO
+Cape Verde|Кабо-Верде|CV
+Comoros|Коморські Острови|KM
+Fed. Rep. of Germany|Німеччина|DE
+Philippines|Філіппіни|PH
+Eritrea|Еритрея|ER
+Palestine|Палестина|PS
+North Cook Islands|Північні острови Кука|CK
+South Cook Islands|Південні острови Кука|CK
+Niue|Ніуе|NU
+Bosnia-Herzegovina|Боснія і Герцеговина|BA
+Spain|Іспанія|ES
+Balearic Islands|Балеарські острови|ES
+Canary Islands|Канарські острови|ES
+Ceuta & Melilla|Сеута і Мелілья|ES
+Ireland|Ірландія|IE
+Armenia|Вірменія|AM
+Liberia|Ліберія|LR
+Iran|Іран|IR
+Moldova|Молдова|MD
+Estonia|Естонія|EE
+Ethiopia|Ефіопія|ET
+Belarus|Білорусь|BY
+Kyrgyzstan|Киргизстан|KG
+Tajikistan|Таджикистан|TJ
+Turkmenistan|Туркменистан|TM
+France|Франція|FR
+Guadeloupe|Гваделупа|GP
+Mayotte|Майотта|YT
+St. Barthelemy|Сен-Бартелемі|BL
+New Caledonia|Нова Каледонія|NC
+Chesterfield Islands|Острови Честерфілд|NC
+Martinique|Мартиніка|MQ
+French Polynesia|Французька Полінезія|PF
+Austral Islands|Острови Тубуаї|PF
+Clipperton Island|Острів Кліппертон|FR
+Marquesas Islands|Маркізькі острови|PF
+St. Pierre & Miquelon|Сен-П'єр і Мікелон|PM
+Reunion Island|Реюньйон|RE
+St. Martin|Сен-Мартен|MF
+Glorioso Islands|Острови Глорйоз|TF
+Juan de Nova, Europa|Жуан-ді-Нова, Європа|TF
+Tromelin Island|Острів Тромлен|TF
+Crozet Island|Острови Крозе|TF
+Kerguelen Islands|Острови Кергелен|TF
+Amsterdam & St. Paul Is.|Острови Амстердам і Сен-Поль|TF
+Wallis & Futuna Islands|Волліс і Футуна|WF
+French Guiana|Французька Гвіана|GF
+England|Англія|ENG
+Isle of Man|Острів Мен|IM
+Northern Ireland|Північна Ірландія|GB
+Jersey|Джерсі|JE
+Scotland|Шотландія|SCT
+Shetland Islands|Шетландські острови|SCT
+Guernsey|Гернсі|GG
+Wales|Уельс|WLS
+Solomon Islands|Соломонові Острови|SB
+Temotu Province|Провінція Темоту|SB
+Hungary|Угорщина|HU
+Switzerland|Швейцарія|CH
+Liechtenstein|Ліхтенштейн|LI
+Ecuador|Еквадор|EC
+Galapagos Islands|Галапагоські острови|EC
+Haiti|Гаїті|HT
+Dominican Republic|Домініканська Республіка|DO
+Colombia|Колумбія|CO
+San Andres & Providencia|Сан-Андрес і Провіденсія|CO
+Malpelo Island|Острів Мальпело|CO
+Republic of Korea|Південна Корея|KR
+Panama|Панама|PA
+Honduras|Гондурас|HN
+Thailand|Таїланд|TH
+Vatican City|Ватикан|VA
+Saudi Arabia|Саудівська Аравія|SA
+Italy|Італія|IT
+African Italy|Італія (Лампедуза)|IT
+Sardinia|Сардинія|IT
+Sicily|Сицилія|IT
+Djibouti|Джибуті|DJ
+Grenada|Гренада|GD
+Guinea-Bissau|Гвінея-Бісау|GW
+St. Lucia|Сент-Люсія|LC
+Dominica|Домініка|DM
+St. Vincent|Сент-Вінсент|VC
+Japan|Японія|JP
+Minami Torishima|Мінамі-Торісіма|JP
+Ogasawara|Огасавара|JP
+Mongolia|Монголія|MN
+Svalbard|Шпіцберген|SJ
+Bear Island|Ведмежий острів|SJ
+Jan Mayen|Ян-Маєн|SJ
+Jordan|Йорданія|JO
+United States|США|US
+Guantanamo Bay|Гуантанамо|US
+Mariana Islands|Маріанські острови|MP
+Baker & Howland Islands|Острови Бейкер і Хауленд|UM
+Guam|Гуам|GU
+Johnston Island|Атол Джонстон|UM
+Midway Island|Атол Мідвей|UM
+Palmyra & Jarvis Islands|Пальміра і Джарвіс|UM
+Hawaii|Гаваї|US
+Kure Island|Атол Куре|US
+American Samoa|Американське Самоа|AS
+Swains Island|Острів Суейнс|AS
+Wake Island|Острів Вейк|UM
+Alaska|Аляска|US
+Navassa Island|Острів Навасса|UM
+US Virgin Islands|Віргінські Острови (США)|VI
+Puerto Rico|Пуерто-Рико|PR
+Desecheo Island|Острів Desecheo|PR
+Norway|Норвегія|NO
+Argentina|Аргентина|AR
+Luxembourg|Люксембург|LU
+Lithuania|Литва|LT
+Bulgaria|Болгарія|BG
+Peru|Перу|PE
+Lebanon|Ліван|LB
+Austria|Австрія|AT
+Finland|Фінляндія|FI
+Aland Islands|Аландські острови|AX
+Market Reef|Риф Меркет|AX
+Czech Republic|Чехія|CZ
+Slovak Republic|Словаччина|SK
+Belgium|Бельгія|BE
+Greenland|Гренландія|GL
+Faroe Islands|Фарерські острови|FO
+Denmark|Данія|DK
+Papua New Guinea|Папуа Нова Гвінея|PG
+Aruba|Аруба|AW
+DPR of Korea|КНДР|KP
+Netherlands|Нідерланди|NL
+Curacao|Кюрасао|CW
+Bonaire|Бонайре|BQ
+Saba & St. Eustatius|Саба і Сінт-Естатіус|BQ
+Sint Maarten|Сінт-Мартен|SX
+Brazil|Бразилія|BR
+Fernando de Noronha|Фернанду-ді-Норонья|BR
+St. Peter & St. Paul|Скелі Святих Петра і Павла|BR
+Trindade & Martim Vaz|Триндаді і Мартін-Ваз|BR
+Suriname|Суринам|SR
+Franz Josef Land|Земля Франца-Йосифа|RU
+Western Sahara|Західна Сахара|EH
+Bangladesh|Бангладеш|BD
+Slovenia|Словенія|SI
+Seychelles|Сейшели|SC
+Sao Tome & Principe|Сан-Томе і Принсіпі|ST
+Sweden|Швеція|SE
+Poland|Польща|PL
+Sudan|Судан|SD
+Egypt|Єгипет|EG
+Greece|Греція|GR
+Mount Athos|Афон|GR
+Dodecanese|Додеканес|GR
+Crete|Крит|GR
+Tuvalu|Тувалу|TV
+Western Kiribati|Західний Кірибаті|KI
+Central Kiribati|Центральний Кірибаті|KI
+Eastern Kiribati|Східний Кірибаті|KI
+Banaba Island|Острів Банаба|KI
+Somalia|Сомалі|SO
+San Marino|Сан-Марино|SM
+Palau|Палау|PW
+Asiatic Turkey|Туреччина (Азія)|TR
+European Turkey|Туреччина (Європа)|TR
+Iceland|Ісландія|IS
+Guatemala|Гватемала|GT
+Costa Rica|Коста-Рика|CR
+Cocos Island|Острів Кокос|CR
+Cameroon|Камерун|CM
+Corsica|Корсика|FR
+Central African Republic|ЦАР|CF
+Republic of the Congo|Республіка Конго|CG
+Gabon|Габон|GA
+Chad|Чад|TD
+Cote d'Ivoire|Кот-д'Івуар|CI
+Benin|Бенін|BJ
+Mali|Малі|ML
+European Russia|Росія (Європа)|RU
+Kaliningrad|Калінінград|RU
+Asiatic Russia|Росія (Азія)|RU
+Uzbekistan|Узбекистан|UZ
+Kazakhstan|Казахстан|KZ
+Ukraine|Україна|UA
+Antigua & Barbuda|Антигуа і Барбуда|AG
+Belize|Беліз|BZ
+St. Kitts & Nevis|Сент-Кіттс і Невіс|KN
+Namibia|Намібія|NA
+Micronesia|Мікронезія|FM
+Marshall Islands|Маршаллові Острови|MH
+Brunei Darussalam|Бруней|BN
+Canada|Канада|CA
+Australia|Австралія|AU
+Heard Island|Острів Херд|HM
+Macquarie Island|Острів Маккуорі|AU
+Cocos (Keeling) Islands|Кокосові острови|CC
+Lord Howe Island|Острів Лорд-Хау|AU
+Mellish Reef|Риф Мелліш|AU
+Norfolk Island|Острів Норфолк|NF
+Willis Island|Острів Вілліс|AU
+Christmas Island|Острів Різдва|CX
+Anguilla|Ангілья|AI
+Montserrat|Монтсеррат|MS
+British Virgin Islands|Британські Віргінські Острови|VG
+Turks & Caicos Islands|Острови Теркс і Кайкос|TC
+Pitcairn Island|Острови Піткерн|PN
+Ducie Island|Острів Дюсі|PN
+Falkland Islands|Фолклендські острови|FK
+South Georgia Island|Південна Джорджія|GS
+South Shetland Islands|Південні Шетландські острови|AQ
+South Orkney Islands|Південні Оркнейські острови|AQ
+South Sandwich Islands|Південні Сандвічеві острови|GS
+Bermuda|Бермуди|BM
+Chagos Islands|Острови Чагос|IO
+Hong Kong China|Гонконг|HK
+India|Індія|IN
+Andaman & Nicobar Is.|Андаманські і Нікобарські острови|IN
+Lakshadweep Islands|Лакшадвіп|IN
+Mexico|Мексика|MX
+Revillagigedo|Ревілья-Хіхедо|MX
+Burkina Faso|Буркіна-Фасо|BF
+Cambodia|Камбоджа|KH
+Laos|Лаос|LA
+Macao|Макао|MO
+Myanmar|М'янма|MM
+Afghanistan|Афганістан|AF
+Indonesia|Індонезія|ID
+Iraq|Ірак|IQ
+Vanuatu|Вануату|VU
+Syria|Сирія|SY
+Latvia|Латвія|LV
+Nicaragua|Нікарагуа|NI
+Romania|Румунія|RO
+El Salvador|Сальвадор|SV
+Serbia|Сербія|RS
+Venezuela|Венесуела|VE
+Aves Island|Острів Авес|VE
+Zimbabwe|Зімбабве|ZW
+North Macedonia|Північна Македонія|MK
+Republic of Kosovo|Косово|XK
+Republic of South Sudan|Південний Судан|SS
+Albania|Албанія|AL
+Gibraltar|Гібралтар|GI
+UK Base Areas on Cyprus|Британські бази на Кіпрі|GB
+St. Helena|Острів Святої Єлени|SH
+Ascension Island|Острів Вознесіння|AC
+Tristan da Cunha & Gough|Тристан-да-Кунья і Гоф|TA
+Cayman Islands|Кайманові острови|KY
+Tokelau Islands|Токелау|TK
+New Zealand|Нова Зеландія|NZ
+Chatham Islands|Острови Чатем|NZ
+Kermadec Islands|Острови Кермадек|NZ
+N.Z. Subantarctic Is.|Субантарктичні острови Нової Зеландії|NZ
+Paraguay|Парагвай|PY
+South Africa|ПАР|ZA
+Pr. Edward & Marion Is.|Острови Принца Едуарда|ZA
+Spratly Islands|Острови Спратлі|
+Scarborough Reef|Риф Скарборо|
+Taiwan|Тайвань|TW
+Hong Kong|Гонконг|HK

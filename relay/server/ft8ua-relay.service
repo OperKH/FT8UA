@@ -1,0 +1,34 @@
+# FT8UA — служба ретранслятора. Покласти в /etc/systemd/system/ft8ua-relay.service; опис — docs/rozghortannia-relay.md.
+# Користувач ft8ua (так на сервері сайту з 10.11; 19.11 — розгортання з ft8ua-relay зупинило службу). Новий сервер: useradd --system --home /var/lib/ft8ua-relay --shell /usr/sbin/nologin ft8ua
+[Unit]
+Description=FT8UA relay (ft8ua.uaro.org.ua, 127.0.0.1:8095)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ft8ua
+Group=ft8ua
+WorkingDirectory=/var/lib/ft8ua-relay
+ExecStart=/usr/bin/java -Xmx256m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -jar /opt/ft8ua-relay/ft8ua-relay.jar --port 8095 --data /var/lib/ft8ua-relay
+Restart=always
+RestartSec=5
+# дані: devices.txt (токени — лише SHA-256), update/ (опис і файли версії), reports/ (звіти тестерів)
+StateDirectory=ft8ua-relay
+StateDirectoryMode=0750
+LimitNOFILE=8192
+MemoryMax=512M
+# захист: лише читання системи, без доступу до /home, без нових привілеїв
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

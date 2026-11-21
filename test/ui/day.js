@@ -1,0 +1,40 @@
+// «Добовий звіт» (1.0 DaySummary): картинка, діалог, збереження. node day.js PORT
+const KEY = process.env.FT8UA_KEY ? '#k=' + process.env.FT8UA_KEY : ''; // 21.11 (2а): ключ власника — як у вікна ПК в режимі браузера
+const { chromium } = require('playwright');
+(async () => {
+  const port = process.argv[2]; let fail = 0; const ok = (n, c, x) => { console.log((c ? 'OK   ' : 'FAIL ') + n + (c ? '' : ' ' + (x || ''))); if (!c) fail = 1; };
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 384, height: 750 }, deviceScaleFactor: 2 });
+  const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto('http://127.0.0.1:' + port + '/' + KEY); await p.waitForTimeout(2500);
+  await p.evaluate(() => { close_(); openDay('20261109'); }); await p.waitForTimeout(4000);
+  ok('діалог відкрито', await p.evaluate(() => $('dDay').classList.contains('on')));
+  ok('заголовок', (await p.textContent('#dyT')) === 'Підсумок за 09.11.2026');
+  const hgt = await p.evaluate(() => DAY_CV.height); ok('картинка 1080 × ' + hgt, hgt > 1500 && hgt < 3400);
+  const r = await p.evaluate(() => new Promise(res => { DAY_CV.toBlob(bl => { var x = new XMLHttpRequest(); x.open('POST', '/api/img?name=FT8UA_20261109.png'); x.onload = () => res(x.responseText); x.send(bl) }, 'image/png') }));
+  ok('Зберегти', /"ok":true/.test(r), r);
+  await p.evaluate(() => { close_(); openDay('20200101'); }); await p.waitForTimeout(800);
+  ok('порожній день — повідомлення', await p.evaluate(() => !$('dDay').classList.contains('on')));
+  await p.evaluate(() => { close_(); openSum(1); }); await p.waitForTimeout(4000);
+  ok('Загальний підсумок', await p.evaluate(() => $('dDay').classList.contains('on') && $('dyT').textContent === 'Загальний підсумок журналу' && DAY_CV.height > 1500));
+  await p.evaluate(() => openSum(1, 1)); await p.waitForTimeout(3000);
+  ok('перемикач «FT8 і FT4»', await p.evaluate(() => $('dySw').children[1].className === 'on'));
+  await p.evaluate(() => { close_(); qslPreview(); }); await p.waitForTimeout(1500);
+  ok('QSL без шаблону — вибір «Вибрати зараз / Готовий фон»', await p.evaluate(() => $('dQnt').classList.contains('on')));
+  await p.evaluate(() => $('qnBg').click()); await p.waitForTimeout(2500);
+  ok('готові фони: 20 варіантів', await p.evaluate(() => document.querySelectorAll('#qbG canvas').length === 20));
+  await p.evaluate(() => document.querySelectorAll('#qbG canvas')[3].click()); await p.waitForTimeout(2500);
+  ok('QSL-картка 1800×1200 з таблицею', await p.evaluate(() => $('dQsl').classList.contains('on') && QCV.width === 1800 && QCV.height === 1200));
+  const qs = await p.evaluate(() => new Promise(res => { QCV.toBlob(bl => { var x = new XMLHttpRequest(); x.open('POST', 'api/img?name=' + encodeURIComponent(QNAME)); x.onload = () => res(x.responseText); x.send(bl) }, 'image/jpeg', 0.9) }));
+  ok('QSL «Зберегти» (JPEG)', /"ok":true/.test(qs), qs);
+  await p.goto('http://127.0.0.1:' + port + '/?view=day&d=20261109' + KEY); await p.waitForTimeout(4000);
+  ok('веб ?view=day — лише вікно підсумку, без екрана телефона', await p.evaluate(() => $('dDay').classList.contains('on') && getComputedStyle($('app')).display === 'none'));
+  await p.goto('http://127.0.0.1:' + port + '/?view=qsl&id=1&mark=1' + KEY); await p.waitForTimeout(4000);
+  ok('веб ?view=qsl — лише QSL-картка', await p.evaluate(() => $('dQsl').classList.contains('on') && getComputedStyle($('app')).display === 'none' && getComputedStyle($('dLg')).display === 'none'));
+  await p.screenshot({ path: '/tmp/claude-0/-home-claude/8edaad7a-e195-526c-9a3e-02d974beea73/scratchpad/vo_qsl.png' });
+  await p.evaluate(() => close_()); await p.waitForTimeout(900);
+  ok('закрили вікно — напис замість телефона', await p.evaluate(() => $('voE').classList.contains('on')));
+  ok('Помилок JavaScript: ' + errs.length, errs.length === 0, JSON.stringify(errs));
+  await b.close();
+  console.log(fail ? 'ПРОВАЛЕНО' : 'УСЕ ЗЕЛЕНЕ'); process.exit(fail);
+})();

@@ -1,0 +1,2818 @@
+/* FT8UA 2.0 · ua2.css — Вигляд екрана 2.0 (телефон): теми Шек/Поле, картки, список, вікна, Опції, журнал, карта. Частина web/ua2.html: ядро вставляє файл на місце «#include» (порядок файлів = порядок виконання). */
+/* FT8UA2.0 — екран 1 до 1 з рідним екраном 1.0 (специфікація: claude/ft8ua_2_ui_spec.md). Розміри — у dp (= CSS px). */
+/* ПАЛІТРА (прохід 2 дизайнера, docs/review/ui-2026-11-13.md): кожен колір має роль; той самий відтінок — один токен. Шек (темна) | Поле (світла) — нижче.
+   тло/поверхні: --bg тло · --card картка · --btn кнопка/перемикач · --row рядок списку · --rowb його рамка · --field поле вводу · --dlg вікно · --line розділювач
+   текст: --tx основний · --tx2 другорядний (≥4,5:1) · --mut підпис/неактивне (≥4,5:1 на картці) · --dis недоступне (декор, ~3:1)
+   акцент (жовтий/бурштиновий): --ac · --ac2 приглушений (вибраний крок) · --onac текст на акценті · --acbg тло з акцентом · --actrk доріжка ввімкненого перемикача
+   синій (вибір, посилання): --blue · --onblue · --blueln рамка діапазону
+   стани: --ok успіх · --okbg · --okbtn · --red помилка/TX · --errtx текст помилки на тлі --errbg · --errbtn · --wbar смужка-попередження (VOX)
+   ефір: --cqbg тло CQ · перемикачі --trk/--knob · спливне --toast */
+:root{
+  --fz:1;
+  --bg:#121212;
+  --card:#1C1C1E;
+  --btn:#262629;
+  --row:#1B1F24;
+  --rowb:#26352D;
+  --field:#12161A;
+  --dlg:#424242;
+  --line:#333336;
+  --tx:#ECECEC;
+  --tx2:#A6A6A6;
+  --mut:#8A8A8A;
+  --dis:#6A6A6A;
+  --ac:#F2B93B;
+  --ac2:#C79A2E;
+  --onac:#1A1400;
+  --acbg:rgba(242,185,59,.16);
+  --actrk:rgba(242,185,59,.5);
+  --blue:#5AA3FF;
+  --onblue:#0B1A2E;
+  --blueln:rgba(90,163,255,.55);
+  --ok:#4CD07D;
+  --okbg:rgba(76,208,125,.15);
+  --okbtn:#1E8E4A;
+  --red:#EF5B4F;
+  --errtx:#FF8A80;
+  --errbg:rgba(239,91,79,.18);
+  --errbtn:#D32F2F;
+  --wbar:#3A2C0A;
+  --cqbg:#1A2230;
+  --trk:#5A5A5A;
+  --knob:#D6D6D6;
+  --toast:#323232;
+}
+/* у темних вікнах (#424242) — світліші відтінки тих самих кольорів: контраст ≥ 4,5:1 */
+.dlg,.calc{
+  --tx2:#BDBDBD;
+  --mut:#B4B4B4;
+  --blue:#78B4FF;
+  --errtx:#FF9A90;
+  --acbg:rgba(242,185,59,.08);
+}
+:root[data-theme=pole]{
+  --bg:#F2F2EE;
+  --card:#FFFFFF;
+  --btn:#E6E6E1;
+  --row:#EFEFEF;
+  --rowb:#DEDEDE;
+  --field:#E5E5E5;
+  --dlg:#FAFAFA;
+  --line:#D2D2CC;
+  --tx:#111111;
+  --tx2:#5A5A5A;
+  --mut:#666666;
+  --dis:#8C8C88;
+  --ac:#9A4F00;
+  --ac2:#9A4F00;
+  --onac:#FFFFFF;
+  --acbg:rgba(154,79,0,.10);
+  --actrk:rgba(154,79,0,.35);
+  --blue:#1565D8;
+  --onblue:#FFFFFF;
+  --blueln:rgba(21,101,216,.5);
+  --ok:#17733A;
+  --okbg:rgba(23,115,58,.10);
+  --okbtn:#17733A;
+  --red:#C62828;
+  --errtx:#B71C1C;
+  --errbg:rgba(198,40,40,.08);
+  --errbtn:#C62828;
+  --wbar:#FFF1CC;
+  --cqbg:#D6E6FB;
+  --trk:#BDBDBD;
+  --knob:#FFFFFF;
+  --toast:#323232;
+}
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+html,body{
+  margin:0;
+  height:100%;
+  background:var(--bg);
+  color:var(--tx);
+  font-family:"FT8UA Flags","Segoe UI",sans-serif;
+  overflow:hidden;
+  user-select:none;
+}
+#app{
+  position:fixed;
+  top:0;right:0;bottom:0;left:0; /* = inset:0 для WebView < 87 (Android 8 без оновлень) */
+  display:flex;
+  flex-direction:column;
+}
+#devs{
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:15px;
+  background:rgba(198,40,40,.9);
+  color:#fff;
+  font-size:calc(11px*var(--fz));
+  font-weight:700;
+  text-align:center;
+  line-height:15px;
+  z-index:15;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  padding:0 4px;
+}
+body.dev #devs{
+  display:block;
+}
+body.dev #app{
+  top:15px;
+}
+#voxw{
+  display:none;
+  position:fixed;
+  left:0;
+  right:0;
+  top:0;
+  height:40px;
+  background:var(--wbar);
+  border-bottom:1px solid var(--ac);
+  color:var(--tx);
+  z-index:15;
+  align-items:center;
+  gap:8px;
+  padding:0 8px 0 12px;
+  font-size:calc(13px*var(--fz));
+}
+#voxw span{
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#voxw b{
+  color:var(--ac);
+}
+#voxw button{
+  flex:none;
+  height:32px;
+  background:var(--ac);
+  border:none;
+  border-radius:8px;
+  color:var(--onac);
+  font-weight:700;
+  padding:0 12px;
+  cursor:pointer;
+}
+body.voxw #voxw{
+  display:flex;
+}
+body.voxw #app{
+  top:40px;
+}
+body.voxw.dev #voxw{
+  top:15px;
+}
+body.voxw.dev #app{
+  top:55px;
+}
+.scr{
+  flex:1;
+  display:none;
+  flex-direction:column;
+  min-height:0;
+}
+#s-opt{
+  position:relative;
+}
+.scr.on{
+  display:flex;
+}
+/* ---- верхня картка */
+.top{
+  margin:6px 7px 0;
+  background:var(--card);
+  border-radius:16px;
+  padding:8px 8px 0;
+}
+.row{
+  display:flex;
+  align-items:center;
+  height:42px;
+  gap:6px;
+}
+.cb{
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  background:var(--bg);
+  border:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  cursor:pointer;
+  padding:11px;
+}
+.cb svg{
+  width:20px;
+  height:20px;
+  flex:none;
+}
+.band{
+  flex:1;
+  min-width:0;
+  height:42px;
+  border-radius:12px;
+  background:var(--bg);
+  border:1.5px solid var(--blueln);
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(16px*var(--fz));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  white-space:nowrap;
+  overflow:hidden;
+  cursor:pointer;
+  padding:0 8px;
+}
+.band b{
+  color:var(--blue);
+  font-weight:700;
+}
+.band .fq{
+  color:var(--tx);
+}
+.band i{
+  font-style:normal;
+  color:var(--blue);
+  font-size:.5em;
+  margin-left:2px;
+}
+.lvl{
+  width:9px;
+  height:42px;
+  border-radius:4px;
+  background:linear-gradient(#5a3a2a,#2a3a5a);
+  position:relative;
+  overflow:hidden;
+  flex:none;
+  margin-left:-2px;
+}
+.lvl i{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  background:var(--blue);
+  border-radius:0 0 4px 4px;
+}
+.pill{
+  height:42px;
+  min-width:56px;
+  padding:0 16px;
+  border-radius:12px;
+  border:none;
+  font-weight:700;
+  font-size:calc(16px*var(--fz));
+  background:var(--btn);
+  color:var(--tx2);
+  flex:none;
+  cursor:pointer;
+}
+.pill.on{
+  background:var(--ac);
+  color:var(--onac);
+}
+.pill.half{
+  box-shadow:inset 0 0 0 2px var(--ac);
+  color:var(--ac);
+}
+.pill.tx{
+  background:var(--errbtn);
+  color:#fff;
+}
+.pill.ready{
+  box-shadow:inset 0 0 0 2px var(--red);
+  color:var(--red);
+}
+.info.w{
+  background:var(--acbg);
+}
+.info{
+  margin:4px -8px 0;
+  padding:2px 12px 4px;
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+  line-height:16px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  cursor:pointer;
+}
+.info.two{
+  white-space:normal;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  max-height:50px;
+  padding-bottom:0;
+  margin-bottom:4px;
+}
+.warn{
+  display:inline-block;
+  background:var(--ac);
+  color:var(--onac);
+  border-radius:12px;
+  padding:1px 10px;
+  font-weight:500;
+  margin-right:6px;
+  font-size:calc(15px*var(--fz));
+  line-height:22px;
+}
+.info.two .warn{
+  margin-bottom:0;
+}
+.cyc{
+  margin:0 -8px;
+  height:16px;
+  padding:4px 12px 6px;
+  border-radius:0 0 16px 16px;
+}
+.cyc div{
+  height:6px;
+  border-radius:4px;
+  background:var(--line);
+  overflow:hidden;
+}
+.cyc i{
+  display:block;
+  width:100%;
+  height:100%;
+  transform:translateX(-100%);
+  will-change:transform;
+  background:var(--blue);
+  border-radius:4px;
+}
+.cyc.tx i{
+  background:var(--red);
+}
+@keyframes cycRun{
+  from{transform:translateX(-100%)}
+  to{transform:translateX(0)}
+}
+/* ---- таблиця */
+.hdr{
+  margin:6px 1px 0;
+  height:20.6px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  display:flex;
+  align-items:center;
+  font-size:calc(13px*var(--fz));
+  color:var(--tx2);
+  padding:0 5px 0 5.7px;
+  gap:0;
+}
+.hdr span{
+  flex:none;
+}
+.hdr .wo{
+  display:none;
+}
+.hdr .t{
+  flex:1;
+  text-align:center;
+}
+.list{
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+}
+.m{
+  display:grid;
+  grid-template-columns:12px 18px 32px 39px 1fr;
+  margin:2.1px 2.1px 0;
+  min-height:48.7px;
+  background:var(--row);
+  border:1px solid var(--rowb);
+  border-radius:6px;
+  padding:2.8px 3px 0 5.8px;
+  cursor:pointer;
+  align-items:start;
+}
+.m .sq,.m .db,.m .dt,.m .fq{
+  font-size:calc(12px*var(--fz));
+  line-height:16.4px;
+  padding-top:2.2px;
+  color:var(--tx2);
+  white-space:nowrap;
+}
+.m .db,.m .dt{
+  text-align:right;
+}
+.m .fq{
+  padding-left:7px;
+}
+.m .tx{
+  font-size:calc(15px*var(--fz));
+  line-height:20.3px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  color:var(--tx);
+}
+.m.cq .tx{
+  background:var(--cqbg);
+}
+.m .tx.hi{
+  background:var(--ac)!important;
+  color:var(--onac);
+  font-weight:700;
+}
+.m .tx.b{
+  font-weight:700;
+}
+.m .l2{
+  grid-column:1/-1;
+  display:flex;
+  align-items:flex-start;
+  margin-top:.7px;
+}
+.m .ut{
+  width:49.2px;
+  flex:none;
+  font-size:calc(11px*var(--fz));
+  line-height:12.45px;
+  color:var(--tx2);
+}
+.m .ut small{
+  display:block;
+  font-size:calc(9px*var(--fz));
+  color:var(--mut);
+}
+.m .ct{
+  flex:1;
+  min-width:0;
+  font-size:calc(12px*var(--fz));
+  line-height:14px;
+  color:var(--tx);
+  margin-top:2.9px;
+}
+/* 21.11 (автор, знімок ПК): CQ — країна ліворуч, як в інших рядках (було праворуч у колонці 133 px — «гуляла» і лишала пустоту) */
+.m .ct .tg{
+  font-size:calc(10.2px*var(--fz));
+  font-weight:700;
+  color:var(--ac);
+}
+.m .ct .tg.tgdim{
+  font-weight:400;
+  opacity:.69;
+}
+.m .ct .tg.dup{
+  color:var(--mut);
+  font-weight:400;
+}
+.m .ct .tg.cdup{
+  color:var(--red);
+  font-weight:700;
+}
+.rep{
+  font-size:.7em;
+  color:var(--tx2);
+  font-weight:400;
+  margin-left:6px;
+}
+.bsep{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:6px 10px;
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(12px*var(--fz));
+}
+.bsep:before,.bsep:after{
+  content:'';
+  flex:1;
+  height:1px;
+  background:var(--ac);
+  opacity:.5;
+}
+.txc{
+  font-size:calc(11px*var(--fz));
+  font-weight:400;
+  letter-spacing:0;
+  text-transform:none;
+  color:var(--tx2);
+  margin-left:8px;
+}
+.m .tx.wkd{
+  text-decoration:line-through;
+  text-decoration-thickness:2px;
+  opacity:.6;
+}
+.m .ct .ob{
+  font-size:.8em;
+  color:var(--tx2);
+}
+.m .ct .hm{
+  display:block;
+  color:var(--ok);
+  font-size:calc(10.8px*var(--fz));
+}
+.m .ds{
+  flex:none;
+  margin-left:auto;
+  padding-left:4px;
+  font-size:calc(11px*var(--fz));
+  line-height:14.9px;
+  color:var(--tx);
+  margin-top:2.7px;
+  white-space:nowrap;
+}
+.sep{
+  font-size:calc(11px*var(--fz));
+  color:var(--mut);
+  text-align:center;
+  padding:2px;
+  border-bottom:1px solid var(--line);
+}
+/* ---- нижня картка «Виклику» */
+.txp{
+  margin:0 7px 6px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:9px 12px 8px;
+  flex:none;
+}
+.txp .h{
+  display:flex;
+  justify-content:space-between;
+  font-size:calc(12px*var(--fz));
+  line-height:16px;
+  white-space:nowrap;
+}
+.txp .h b{
+  letter-spacing:1.2px;
+  color:var(--mut);
+  font-size:calc(12px*var(--fz));
+}
+.txp .h span{
+  color:var(--tx);
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis; /* великий шрифт: «загальний виклик · 2210 Гц» не виходить за край */
+  margin-left:8px;
+}
+.txp .h b{
+  flex:none;
+}
+.txp .r{
+  display:flex;
+  gap:7px;
+  margin-top:5px;
+  height:38px;
+}
+.txp .msg{
+  flex:1;
+  min-width:0;
+  background:var(--bg);
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  padding:0 10px;
+  font-size:calc(18px*var(--fz));
+  letter-spacing:.4px;
+  word-spacing:6px;
+  cursor:pointer;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.txp .msg span{
+  flex:1;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.txp .msg i{
+  font-style:normal;
+  color:var(--ac);
+  font-size:calc(13px*var(--fz));
+}
+.txp .cq{
+  width:61px;
+  border:1.5px solid var(--ac);
+  border-radius:8px;
+  background:none;
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(14px*var(--fz));
+  cursor:pointer;
+}
+.txp .st{
+  display:flex;
+  gap:4px;
+  margin-top:6px;
+}
+.txp .st button{
+  flex:1;
+  height:22px;
+  border:none;
+  border-radius:6px;
+  background:var(--btn);
+  color:var(--tx2);
+  font-size:calc(11px*var(--fz));
+  padding:0;
+  cursor:pointer;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.txp .st button.on{
+  background:var(--ac2);
+  color:var(--onac);
+  font-weight:700;
+}
+.nav .n2{
+  display:none;
+}
+/* ---- навігація */
+.nav{
+  height:56px;
+  background:var(--card);
+  display:flex;
+  flex:none;
+}
+.nav a{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  padding-top:8px;
+  color:var(--tx2);
+  font-size:calc(13px*var(--fz));
+  text-decoration:none;
+  cursor:pointer;
+  gap:1px;
+}
+.nav a svg{
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.nav a.on{
+  color:var(--ac);
+  font-weight:700;
+}
+/* ---- вікна (як Android AlertDialog) */
+.dim{
+  position:fixed;
+  top:0;right:0;bottom:0;left:0; /* = inset:0 для WebView < 87 (Android 8 без оновлень) */
+  background:rgba(0,0,0,.6);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:20;
+}
+.dim.on{
+  display:flex;
+}
+#dVol{
+  z-index:22;
+}
+.eqm{
+  color:var(--ac);
+  white-space:nowrap;
+}
+.lq .eqm{
+  flex:none;
+  margin-left:6px;
+  font-size:calc(12px*var(--fz));
+  font-weight:600;
+}
+.qsm.sent{
+  opacity:.85;
+}
+.ctb{
+  margin-left:6px;
+  padding:1px 6px;
+  border-radius:8px;
+  background:var(--acbg);
+  color:var(--ac);
+  font-size:calc(11px*var(--fz));
+  font-weight:700;
+  white-space:nowrap;
+}
+/* ?view=qsl|day|… — лише вікно (картка, підсумок), без екрана */
+body.vo #app,body.vo #voxw,body.vo #devs{
+  display:none!important;
+}
+body.vo .dim{
+  background:#202020;
+}
+body.vo .dim:not(.vok){
+  display:none!important;
+}
+#voE{
+  display:none;
+  position:fixed;
+  top:0;right:0;bottom:0;left:0; /* = inset:0 для WebView < 87 (Android 8 без оновлень) */
+  align-items:center;
+  justify-content:center;
+  color:var(--tx2);
+  font:16px sans-serif;
+  text-align:center;
+  padding:24px;
+}
+body.vo #voE.on{
+  display:flex;
+}
+.dlg{
+  background:var(--dlg);
+  border-radius:2px;
+  width:calc(100% - 52px);
+  max-width:332px;
+  max-height:calc(100% - 40px);
+  display:flex;
+  flex-direction:column;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);
+}
+.dlg h3{
+  margin:0;
+  padding:22px 24px 10px;
+  font-size:calc(20px*var(--fz));
+  font-weight:500;
+}
+.dlg .b{
+  padding:6px 14px 8px;
+  overflow-y:auto;
+  flex:1;
+}
+.dlg .a{
+  display:flex;
+  flex-wrap:wrap; /* вузький екран (360 px): друга група кнопок переходить нижче, а не за край */
+  justify-content:flex-end;
+  gap:0 14px;
+  padding:12px 18px 14px;
+}
+.dlg .a button{
+  background:none;
+  border:none;
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(15px*var(--fz));
+  letter-spacing:1.3px;
+  text-transform:uppercase;
+  cursor:pointer;
+  padding:6px;
+}
+.vold{
+  background:var(--card);
+  border:1px solid var(--rowb);
+  border-radius:2px;
+  width:calc(100% - 52px);
+  max-width:342px;
+  padding:12px 22px 14px;
+}
+.vold h4{
+  margin:0 0 16px;
+  text-align:center;
+  font-weight:400;
+  font-size:calc(16px*var(--fz));
+}
+.wedge{
+  display:block;
+  width:calc(100% - 4px);
+  height:16px;
+  margin:0 2px 22px;
+}
+.vold input{
+  -webkit-appearance:none;
+  appearance:none;
+  width:calc(100% - 20px);
+  margin:0 10px;
+  height:2px;
+  border-radius:1px;
+  outline:none;
+}
+.vold input::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:var(--ac);
+  border:none;
+}
+.vold input::-moz-range-thumb{
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:var(--ac);
+  border:none;
+}
+.prop{
+  border:1px solid var(--ac);
+  background:var(--acbg);
+  border-radius:12px;
+  padding:10px 14px;
+  margin:2px 0 4px;
+  cursor:pointer;
+}
+.prop b{
+  font-size:calc(15px*var(--fz));
+}
+.prop .l1{
+  font-size:calc(14px*var(--fz));
+  color:var(--tx);
+  margin-top:2px;
+}
+.prop .l2{
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+  margin-top:4px;
+}
+.bg{
+  display:flex;
+  align-items:center;
+  padding:12px 2px 2px;
+  font-size:calc(16px*var(--fz));
+}
+.bg .d{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  margin:0 6px 0 4px;
+}
+.bg b{
+  font-size:calc(18px*var(--fz));
+}
+.bg .q{
+  color:var(--tx2);
+  font-size:calc(13px*var(--fz));
+  margin-left:12px;
+}
+.bg .q:before{
+  content:"● ";
+  color:var(--mut);
+  font-size:calc(9px*var(--fz));
+}
+.bg .n{
+  margin-left:auto;
+  color:var(--mut);
+  font-size:calc(13px*var(--fz));
+}
+.bi{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  height:41px;
+  font-size:calc(15px*var(--fz))!important;
+  display:flex;
+  align-items:center;
+  padding:0 12px;
+  margin:0 0 5px;
+  font-size:calc(16px*var(--fz));
+  cursor:pointer;
+}
+.bg .q2{
+  font-size:calc(13px*var(--fz));
+  margin-left:4px;
+  flex:1;
+}
+.src{
+  font-size:calc(11px*var(--fz));
+  color:var(--mut);
+  padding:14px 2px 4px;
+}
+.bi .md{
+  font-weight:700;
+  font-size:calc(13px*var(--fz));
+  margin-left:12px;
+  color:var(--tx2);
+}
+.bi .st{
+  color:var(--ac);
+  margin-left:8px;
+}
+.bi.cur{
+  border:1.5px solid var(--ac);
+  background:var(--acbg);
+  color:var(--ac);
+  font-weight:700;
+}
+.vox .big{
+  color:var(--ac);
+  font-size:calc(22px*var(--fz));
+  font-weight:700;
+  margin:8px 0;
+}
+.vox p{
+  color:var(--tx2);
+  font-size:calc(13px*var(--fz));
+  margin:0;
+}
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:76px;
+  transform:translateX(-50%);
+  background:var(--toast);
+  color:#fff;
+  border-radius:18px;
+  padding:8px 16px;
+  font-size:calc(13px*var(--fz));
+  z-index:40;
+  display:none;
+  max-width:90%;
+}
+.toast.up{
+  bottom:auto;
+  top:12px;
+  z-index:60;
+}
+/* ---- спектр */
+.sp{
+  display:flex;
+  justify-content:space-between;
+  padding:0 12px;
+  height:28px;
+  align-items:center;
+  font-size:calc(12px*var(--fz));
+  color:var(--ac);
+}
+#wf{
+  flex:1;
+  width:100%;
+  min-height:0;
+  background:#000;
+  display:block;
+}
+#wfo{
+  position:absolute;
+  pointer-events:none;
+}
+#spc{
+  flex:none;
+  width:100%;
+  height:58px;
+  background:#000;
+  display:block;
+}
+.spb{
+  display:flex;
+  justify-content:space-between;
+  padding:0 12px;
+  height:44px;
+  align-items:center;
+  font-size:calc(14px*var(--fz));
+}
+.sw{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  cursor:pointer;
+  color:var(--ac);
+}
+.sw i{
+  width:34px;
+  height:14px;
+  border-radius:7px;
+  background:var(--trk);
+  position:relative;
+}
+.sw i:after{
+  content:"";
+  position:absolute;
+  left:-2px;
+  top:-3px;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:var(--knob);
+  transition:.15s;
+}
+.sw.on i{
+  background:var(--actrk);
+}
+.sw.on i:after{
+  left:16px;
+  background:var(--ac);
+}
+.stub{
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--mut);
+  font-size:calc(14px*var(--fz));
+  padding:20px;
+  text-align:center;
+}
+/* ---- Опції (1.0: injectSettings — розділи, картки editor_layout_style) */
+.ttl{
+  height:36px;
+  flex:none;
+  background:var(--card);
+  color:var(--ac);
+  font-size:calc(20px*var(--fz));
+  text-align:center;
+  line-height:36px;
+}
+.opts{
+  flex:1;
+  overflow-y:auto;
+  padding:0 1px 12px;
+}
+.sh{
+  display:flex;
+  align-items:center;
+  margin-top:8px;
+  background:var(--btn);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:11px 12px 11px 14px;
+  cursor:pointer;
+}
+.sh b{
+  flex:1;
+  font-size:calc(16px*var(--fz));
+  line-height:21.7px;
+  color:var(--ac);
+}
+:root[data-theme=pole] .sh b{
+  color:var(--tx);
+}
+.sh i{
+  font-style:normal;
+  color:var(--ac);
+  font-size:calc(13px*var(--fz));
+}
+.sb{
+  padding:2px 0 4px 4.7px;
+  display:none;
+}
+.sb.on{
+  display:block;
+}
+.oc{
+  margin-top:2px;
+  background:var(--row);
+  border:1px solid var(--rowb);
+  border-radius:6px;
+  padding:9px 15px;
+  cursor:pointer;
+}
+.oc .t{
+  font-size:calc(14px*var(--fz));
+  line-height:18.8px;
+}
+.oc .v{
+  font-size:calc(13px*var(--fz));
+  line-height:17.4px;
+  color:var(--blue);
+}
+.oc .hn{
+  font-size:calc(12px*var(--fz));
+  line-height:15.1px;
+  opacity:.65;
+  margin-top:1px;
+}
+.oc.nr{
+  display:flex;
+  align-items:center;
+  height:46px;
+  padding:0 0 0 11px;
+}
+.oc.nr .t{
+  min-width:83px;
+  flex:none;
+  white-space:nowrap;
+  margin-right:8px;
+}
+.oc.nr input{
+  width:90px;
+  height:32px;
+  background:var(--field);
+  border:1px solid var(--rowb);
+  border-radius:6px;
+  color:var(--tx);
+  font:inherit;
+  font-size:calc(14px*var(--fz));
+  padding:0 6px;
+  outline:none;
+}
+.oc.nr .ib{
+  margin-left:auto;
+  margin-right:17px;
+  width:21px;
+  height:21px;
+  border-radius:50%;
+  background:var(--mut);
+  color:var(--row);
+  font-size:calc(14px*var(--fz));
+  font-weight:700;
+  text-align:center;
+  line-height:21px;
+  font-family:serif;
+}
+.oc.osw .t{
+  display:flex;
+  align-items:center;
+  min-height:27px;
+}
+.oc.osw .t span{
+  flex:1;
+}
+.rgx{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  flex-wrap:nowrap;
+  min-width:0;
+}
+.rgx label{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:calc(12px*var(--fz));
+  white-space:nowrap;
+  cursor:pointer;
+}
+.rd{
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  border:2px solid var(--tx2);
+  box-sizing:border-box;
+  flex:none;
+  position:relative;
+}
+.rd.on{
+  border-color:var(--ac);
+}
+.rd.on:after{
+  content:'';
+  position:absolute;
+  left:2px;
+  top:2px;
+  right:2px;
+  bottom:2px;
+  border-radius:50%;
+  background:var(--ac);
+}
+.ohalf{
+  display:flex;
+  gap:4px;
+}
+.ohalf>.oc{
+  flex:1;
+  min-width:0;
+}
+.oc.nr .gp{
+  margin-left:10px;
+  width:26px;
+  height:26px;
+  flex:none;
+  cursor:pointer;
+}
+.oc.nr .al{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:calc(13px*var(--fz));
+}
+.oc.nr .al .tgl{
+  margin-right:12px;
+}
+.oc.ao{
+  display:flex;
+  align-items:center;
+  padding:6px 0 6px 11px;
+}
+.oc.ao .c{
+  flex:1;
+  min-width:0;
+}
+.oc.ao .r{
+  display:flex;
+  align-items:center;
+  min-height:38px;
+}
+.oc.ao .r .t{
+  min-width:94px;
+  flex:none;
+  font-size:calc(13px*var(--fz));
+  line-height:15px;
+}
+.oc.ao .ib{
+  margin-left:6px;
+  margin-right:17px;
+  width:21px;
+  height:21px;
+  border-radius:50%;
+  background:var(--mut);
+  color:var(--row);
+  font-size:calc(14px*var(--fz));
+  font-weight:700;
+  text-align:center;
+  line-height:21px;
+  font-family:serif;
+  flex:none;
+}
+.qdb{
+  padding:0 14px 6px;
+  overflow-y:auto;
+  flex:1;
+}
+.qdb .cap{
+  font-size:calc(13px*var(--fz));
+  font-weight:700;
+  margin:12px 0 6px;
+  color:var(--ac);
+}
+.qdb .hint{
+  font-size:calc(11px*var(--fz));
+  color:var(--tx2);
+  padding:4px 2px 0;
+}
+.qdg{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+}
+.qdg canvas,.qdg .own{
+  width:100%;
+  aspect-ratio:3/2;
+  border-radius:4px;
+  border:2px solid transparent;
+  box-sizing:border-box;
+  cursor:pointer;
+  display:block;
+}
+.qdg .on{
+  border-color:var(--ac);
+}
+.qdg .own{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-size:calc(11px*var(--fz));
+  font-weight:700;
+  color:var(--ac);
+  background:var(--btn);
+  line-height:1.2;
+}
+.chp{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.chp b{
+  font-weight:500;
+  font-size:calc(13px*var(--fz));
+  border:1px solid var(--mut);
+  border-radius:14px;
+  padding:5px 11px;
+  cursor:pointer;
+}
+.chp b.on{
+  border-color:var(--ac);
+  color:var(--ac);
+  background:var(--acbg);
+}
+.oscr{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:18px;
+  color:var(--mut);
+  pointer-events:none;
+  z-index:3;
+  line-height:1;
+}
+.tgl{
+  width:36px;
+  height:14px;
+  border-radius:7px;
+  background:var(--trk);
+  position:relative;
+  flex:none;
+  margin-right:2px;
+}
+.tgl:after{
+  content:'';
+  position:absolute;
+  top:-6px;
+  left:-4px;
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  background:var(--knob);
+  box-shadow:0 1px 3px rgba(0,0,0,.5);
+  transition:left .12s;
+}
+.tgl.on{
+  background:var(--actrk);
+}
+.tgl.on:after{
+  left:14px;
+  background:var(--ac);
+}
+.b2{
+  display:flex;
+  gap:12px;
+  padding:8px 12px;
+}
+.b2 button.good{
+  background:var(--okbtn);
+  border-color:var(--okbtn);
+  color:#fff;
+}
+.b2 button.bad{
+  background:var(--errbtn);
+  border-color:var(--errbtn);
+  color:#fff;
+}
+.b2 button{
+  flex:1;
+  height:46px;
+  background:none;
+  border:1.5px solid var(--ac);
+  border-radius:12px;
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(14px*var(--fz));
+  cursor:pointer;
+}
+.oa{
+  margin-top:2px;
+  background:var(--row);
+  border:1px solid var(--rowb);
+  border-radius:6px;
+  padding:3px 0;
+}
+.oa .r{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:6px 8px 6px 15px;
+}
+.oa .r>span{
+  flex:1;
+  min-width:0;
+}
+.oa .r>button{
+  flex:none;
+}
+.oa .r span{
+  flex:1;
+  font-size:calc(14px*var(--fz));
+}
+.oa .r button{
+  height:32px;
+  padding:0 14px;
+  background:none;
+  border:1.5px solid var(--blue);
+  border-radius:16px;
+  color:var(--blue);
+  font-weight:700;
+  font-size:calc(13px*var(--fz));
+  cursor:pointer;
+}
+.oa .hn{
+  font-size:calc(12px*var(--fz));
+  line-height:15.1px;
+  opacity:.65;
+  padding:0 15px 6px;
+}
+.helpb.devb{
+  background:none;
+  border:1.5px solid var(--ac);
+  color:var(--ac);
+}
+.helpb{
+  display:block;
+  margin:12px auto 4px;
+  width:calc(100% - 48px);
+  height:46px;
+  border:none;
+  border-radius:23px;
+  background:var(--ac);
+  color:var(--onac);
+  font-weight:700;
+  font-size:calc(15px*var(--fz));
+  cursor:pointer;
+}
+.chs.big .bi.b2{ /* 21.11: довгий список — дворядкові пункти однакової висоти */
+  height:auto;
+  min-height:48px;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  padding:5px 12px 5px 34px;
+  position:relative;
+  line-height:1.2;
+}
+.chs.big .bi.b2:before{
+  position:absolute;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+}
+.chs.big .bi .bs{
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+}
+.chs .bh{
+  font-size:calc(12px*var(--fz));
+  font-weight:700;
+  letter-spacing:.6px;
+  color:var(--ac);
+  margin:10px 2px 4px;
+}
+.chs .chq{
+  margin:0 24px 8px;
+  width:calc(100% - 48px);
+  min-height:40px;
+  padding:6px 12px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--field);
+  color:var(--tx);
+  font:inherit;
+  font-size:calc(15px*var(--fz));
+}
+.chs.big{
+  max-width:420px;
+}
+body.wide .chs.big{
+  max-width:560px;
+}
+.pind label{
+  display:block;
+  font-size:calc(13px*var(--fz));
+  color:var(--tx2);
+  margin:12px 0 4px;
+}
+.pind .pinh{
+  font-size:calc(13px*var(--fz));
+  color:var(--tx2);
+  line-height:1.35;
+}
+.pind label.pinsh{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--tx);
+  cursor:pointer;
+}
+.pind label.pinsh input{
+  width:auto;
+  min-height:0;
+  height:auto;
+  margin:0;
+  flex:none;
+  border:0;
+  accent-color:var(--ac);
+}
+.pind .pinc{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 14px;
+  margin-top:8px;
+  font-size:calc(12.5px*var(--fz));
+  color:var(--tx2);
+}
+.pind .pinc .ok{
+  color:var(--ok);
+}
+.pind .a button:disabled{
+  opacity:.4;
+  cursor:default;
+}
+.pind input::-ms-reveal{
+  display:none;
+}
+body.wide .pind{
+  max-width:440px;
+}
+.chs .bi.sel:before{
+  content:'◉ ';
+  color:var(--ac);
+}
+.chs .bi:not(.sel):before{
+  content:'○ ';
+  color:var(--tx2);
+}
+.ban{
+  margin:6px 0 4px;
+  padding:10px 14px;
+  border:1.5px solid var(--ac);
+  border-radius:12px;
+  background:var(--acbg);
+  color:var(--ac);
+  font-size:calc(13px*var(--fz));
+  font-weight:700;
+  line-height:1.35;
+}
+.chs.mc .a{
+  gap:4px;
+  padding:12px 12px 14px;
+}
+.chs.mc .a button{
+  letter-spacing:.6px;
+}
+.chs.mc .a button:first-child{
+  margin-right:auto;
+}
+.chs.mc .bi.sel:before{
+  content:'☑ ';
+}
+.chs.mc .bi:not(.sel):before{
+  content:'☐ ';
+}
+.chs.mc .bi{
+  height:auto;
+  min-height:41px;
+}
+.chs.mc .bi span{
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.chs.mc .bi small{
+  color:var(--tx2);
+  font-size:calc(11px*var(--fz));
+  margin-left:8px;
+  max-width:38%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#mcQ{
+  margin:0 14px 6px;
+  width:calc(100% - 28px);
+  box-sizing:border-box;
+  flex:none;
+  height:34px;
+  background:var(--field);
+  border:1px solid var(--rowb);
+  border-radius:6px;
+  color:var(--tx);
+  font:inherit;
+  font-size:calc(16px*var(--fz));
+  padding:0 8px;
+}
+/* ---- Довідка (UaHelp.view: картка з іконкою, кнопка «Зрозуміло») */
+.hlp{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  width:calc(100% - 38px);
+  max-height:calc(100% - 100px);
+  display:flex;
+  flex-direction:column;
+  padding:18px 20px 18px;
+}
+.hlp .hh{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:0 0 14px;
+  border-bottom:1px solid var(--line);
+}
+.hlp .hh i{
+  width:31px;
+  height:31px;
+  border-radius:50%;
+  background:var(--ac);
+  color:var(--onac);
+  font-style:normal;
+  font-weight:700;
+  font-size:calc(18px*var(--fz));
+  text-align:center;
+  line-height:31px;
+  font-family:serif;
+}
+.hlp .hh b{
+  color:var(--ac);
+  font-size:calc(20px*var(--fz));
+}
+.hlp .hb{
+  overflow-y:auto;
+  flex:1;
+  min-height:0;
+  padding:14px 10px 6px;
+  font-size:calc(14px*var(--fz));
+  line-height:1.43;
+}
+.hlp .hb .sec{
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(15px*var(--fz));
+}
+.hlp .hb .lk{
+  color:var(--blue);
+  font-size:calc(15px*var(--fz));
+  padding:8px 0;
+  cursor:pointer;
+}
+.hlp .hb .ver{
+  font-size:calc(11px*var(--fz));
+  opacity:.5;
+  padding-top:16px;
+  cursor:pointer;
+}
+.hlp .ok{
+  flex:none;
+  height:46px;
+  border:none;
+  border-radius:16px;
+  background:var(--ac);
+  color:var(--onac);
+  font-weight:700;
+  font-size:calc(15px*var(--fz));
+  margin-top:10px;
+  cursor:pointer;
+}
+.dlg.dev{
+  max-width:340px;
+  width:calc(100% - 16px);
+}
+.dlg.dev .b{
+  padding:0;
+}
+.dlg.dev .oc{
+  margin:0 0 2px;
+}
+.dlg.dev .xh{
+  font-size:calc(12px*var(--fz));
+  line-height:15.1px;
+  opacity:.8;
+  padding:6px 14px 12px;
+}
+.ld{
+  font-size:1.4em;
+  line-height:16px;
+  vertical-align:-1px;
+}
+.lp{
+  display:inline;
+  border-radius:6px;
+  padding:0 5px;
+  font-weight:700;
+  font-size:.9em;
+  line-height:14px;
+  border:1px solid;
+  -webkit-box-decoration-break:clone;
+}
+.lp.lv1{
+  color:var(--ac);
+  background:var(--acbg);
+  border-color:var(--ac);
+}
+.lp.lv2{
+  color:var(--errtx);
+  background:var(--errbg);
+  border-color:var(--red);
+}
+.lp.bl{
+  background:none;
+}
+.dlg.vx{
+  padding:20px 18px 0 20px;
+}
+.vx0{
+  font-size:calc(18px*var(--fz));
+  font-weight:700;
+  white-space:nowrap;
+}
+.vx1{
+  font-size:calc(22px*var(--fz));
+  font-weight:700;
+  color:var(--ac);
+  padding:8px 0 6px;
+  white-space:pre;
+}
+.vx2{
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+}
+.dlg.vx .a{
+  padding:20px 0 12px;
+}
+.dlg .a button:disabled{
+  opacity:.4;
+}
+/* ---- Журнал (1.0: log_fragment_bar + QslCard.onLogBind) */
+.lbar{
+  height:44px;
+  flex:none;
+  background:var(--card);
+  display:flex;
+  align-items:center;
+  padding:0 8px;
+  gap:6px;
+}
+.lbar input{
+  flex:1;
+  min-width:0;
+  height:36px;
+  background:var(--field);
+  border:1px solid var(--rowb);
+  border-radius:6px;
+  color:var(--tx);
+  font:inherit;
+  font-size:calc(16px*var(--fz));
+  padding:0 8px;
+  outline:none;
+}
+.lbar input::placeholder{
+  color:var(--mut);
+}
+.lbar .lb{
+  width:44px;
+  height:36px;
+  flex:none;
+  border:1.5px solid var(--blue);
+  border-radius:12px;
+  background:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--blue);
+  cursor:pointer;
+  padding:0;
+  font-weight:700;
+  font-size:calc(14px*var(--fz));
+}
+.lbar .lb.on{
+  background:var(--blue);
+  color:var(--onblue);
+}
+.lbar .lb svg{
+  width:22px;
+  height:22px;
+}
+.lbar .lb.cal.on{
+  width:auto;
+  padding:0 10px;
+  gap:6px;
+}
+.llist{
+  flex:1;
+  overflow-y:auto;
+  padding:0 4px 2px;
+}
+.ic{
+  width:1.15em;
+  height:1.15em;
+  vertical-align:-.2em;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+.lbt .ic{
+  width:15px;
+  height:15px;
+  margin-right:4px;
+  vertical-align:-3px;
+}
+@media (max-width:420px){
+  .lq .lbt{
+    min-width:0;
+    padding:0 9px;
+    margin-left:5px;
+  }
+  .lbt .ic{
+    margin-right:3px;
+  }
+}
+.lsrch{
+  flex:1;
+  min-width:0;
+  position:relative;
+  display:flex;
+  align-items:center;
+}
+.lsrch .ic{
+  position:absolute;
+  left:9px;
+  width:18px;
+  height:18px;
+  color:var(--tx2);
+  pointer-events:none;
+}
+.lsrch input{
+  padding-left:33px!important;
+  width:100%;
+}
+.lb .ic{
+  width:22px;
+  height:22px;
+}
+.lday{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:12px 4px 6px;
+  color:var(--ac);
+  font-weight:700;
+  font-size:calc(13px*var(--fz));
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.lday:first-child{
+  margin-top:4px;
+}
+.lday:before,.lday:after{
+  content:'';
+  height:2px;
+  background:var(--ac);
+  opacity:.45;
+  border-radius:1px;
+}
+.lday:before{
+  width:14px;
+  flex:none;
+}
+.lday:after{
+  flex:1;
+}
+.lday i{
+  font-style:normal;
+  font-weight:400;
+  color:var(--tx2);
+}
+body.wide .lday{
+  grid-column:1/-1;
+}
+.lq{
+  margin:1px 0 1px;
+  border:1px solid var(--rowb);
+  border-radius:4px;
+  padding:8px 10px 8px 12px;
+}
+.lq .r1{
+  display:flex;
+  align-items:center;
+}
+.lq .cl{
+  font-size:calc(18px*var(--fz));
+  font-weight:700;
+  color:var(--ac);
+  white-space:nowrap;
+}
+.lq .cn{
+  flex:1;
+  min-width:0;
+  font-size:calc(13px*var(--fz));
+  color:var(--tx2);
+  padding:0 6px 0 8px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.lq .bd{
+  font-size:calc(13px*var(--fz));
+  font-weight:700;
+  padding:2px 10px;
+  border-radius:12px;
+  border:1.5px solid;
+}
+.lq .ml{
+  font-size:calc(12px*var(--fz));
+  font-weight:700;
+  color:var(--ok);
+  background:var(--okbg);
+  border:1.5px solid var(--ok);
+  border-radius:12px;
+  padding:2px 8px;
+  margin-right:6px;
+}
+.lq .w1{
+  white-space:pre-wrap;
+  font-size:calc(13px*var(--fz));
+  color:var(--tx);
+  padding-top:4px;
+  font-variant-numeric:tabular-nums;
+}
+.lq .w2{
+  white-space:pre-wrap;
+  font-size:calc(13px*var(--fz));
+  color:var(--tx);
+  padding-top:2px;
+  font-variant-numeric:tabular-nums;
+}
+.lq .cm{
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+  padding-top:2px;
+}
+.lq .r5{
+  display:flex;
+  align-items:center;
+  padding-top:6px;
+}
+.lq .st{
+  flex:1;
+  min-width:0;
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.lq .st.ok{
+  color:var(--ac);
+}
+.lq .lbt{
+  height:32px;
+  min-width:56px;
+  padding:0 12px;
+  margin-left:6px;
+  border-radius:16px;
+  background:none;
+  border:1.5px solid;
+  font-weight:700;
+  font-size:calc(13px*var(--fz));
+  cursor:pointer;
+}
+.lempty{
+  padding:40px 20px;
+  text-align:center;
+  color:var(--tx2);
+  font-size:calc(14px*var(--fz));
+}
+#dQrz input{
+  margin-top:10px;
+}
+.qbc{
+  display:flex;
+  gap:8px;
+  padding:10px 24px 4px;
+  flex-wrap:wrap;
+}
+.qbc b{
+  font-size:calc(13px*var(--fz));
+  padding:6px 12px;
+  border-radius:16px;
+  border:1px solid var(--ac);
+  color:var(--ac);
+  cursor:pointer;
+  font-weight:500;
+}
+.qbl{
+  overflow:auto;
+  padding:4px 16px 4px 20px;
+  flex:1;
+}
+.qbl label{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:7px 0;
+  font-size:calc(14px*var(--fz));
+  border-bottom:1px solid var(--line);
+}
+.qbl label small{
+  color:var(--tx2);
+}
+.qbl input{
+  width:18px;
+  height:18px;
+  accent-color:var(--ac);
+}
+#dQc .a{
+  gap:2px;
+  padding:12px 10px 14px;
+}
+#dQc .a button{
+  letter-spacing:.4px;
+  padding:6px 5px;
+}
+.qsb{
+  display:flex;
+  gap:8px;
+  padding:8px 0;
+}
+.qsb button,.qsm{
+  flex:1;
+  height:40px;
+  border-radius:20px;
+  border:1.5px solid var(--ac);
+  background:none;
+  color:var(--ac);
+  font:inherit;
+  font-weight:700;
+  font-size:calc(14px*var(--fz));
+}
+.qsm{
+  display:block;
+  width:100%;
+  margin-top:4px;
+  border-color:var(--mut);
+  color:var(--mut);
+}
+.qsm.on{
+  border-color:var(--ac);
+  color:var(--ac);
+}
+.qsn{
+  font-size:calc(11px*var(--fz));
+  color:var(--tx2);
+  padding:4px 8px;
+}
+.qbgg{
+  overflow:auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  padding:0 16px 8px;
+}
+.qbg{
+  width:100%;
+  height:auto;
+  border-radius:6px;
+  cursor:pointer;
+}
+#dQnt .a,#dQbg .a,#dHold .a{
+  gap:2px;
+  padding:12px 10px 14px;
+}
+#dHold .a button{
+  letter-spacing:.4px;
+  padding:6px 5px;
+}
+#dQnt .a button{
+  letter-spacing:.4px;
+  padding:6px 5px;
+}
+.dxb{
+  overflow:auto;
+  padding:0 24px 8px;
+  font-size:calc(14px*var(--fz));
+}
+.dxb .big{
+  font-size:calc(18px*var(--fz));
+  font-weight:700;
+  color:var(--tx);
+}
+.dxb .nt{
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+  padding:2px 0 10px;
+  white-space:pre-line;
+}
+.dxb .rw{
+  display:flex;
+  padding:5px 0;
+}
+.dxb .rw span{
+  flex:1;
+  text-align:right;
+}
+.dxb .rw span:first-child{
+  flex:1.2;
+  text-align:left;
+  font-weight:700;
+  color:var(--blue);
+}
+.dxb .rw.h span{
+  color:var(--tx2);
+  font-weight:400;
+}
+.dxb .uh{
+  font-size:calc(13px*var(--fz));
+  color:var(--tx2);
+  padding:14px 0 4px;
+}
+.dxb .ul{
+  font-size:calc(13px*var(--fz));
+  color:var(--tx);
+}
+.dysw{
+  gap:8px;
+  padding:8px 16px 0;
+}
+.dysw b{
+  flex:1;
+  text-align:center;
+  font-size:calc(14px*var(--fz));
+  padding:8px;
+  border-radius:16px;
+  border:1px solid var(--tx2);
+  color:var(--tx2);
+  cursor:pointer;
+}
+.dysw b.on{
+  color:var(--ac);
+  border-color:var(--ac);
+  background:var(--acbg);
+}
+#dQrz .a,#dDay .a{
+  gap:2px;
+  padding:12px 10px 14px;
+}
+#dQrz .a button,#dDay .a button{
+  letter-spacing:.4px;
+  padding:6px 5px;
+}
+.ef label{
+  display:block;
+  font-size:calc(13px*var(--fz));
+  padding:8px 0 0;
+}
+.ef input{
+  width:100%;
+  background:none;
+  border:none;
+  border-bottom:1.5px solid var(--ac);
+  color:var(--tx);
+  font:inherit;
+  font-size:calc(16px*var(--fz));
+  padding:6px 0;
+  outline:none;
+}
+.chips{
+  display:flex;
+  gap:6px;
+  margin:3px 0;
+}
+.chips span{
+  flex:1;
+  text-align:center;
+  padding:7px 4px;
+  border:1.5px solid var(--blue);
+  border-radius:12px;
+  color:var(--blue);
+  font-size:calc(13px*var(--fz));
+  cursor:pointer;
+  white-space:nowrap;
+}
+.chips span.on{
+  background:var(--blue);
+  color:var(--onblue);
+}
+.chips span.x{
+  visibility:hidden;
+}
+.fh{
+  font-size:calc(12px*var(--fz));
+  color:var(--tx2);
+  padding:12px 4px 2px;
+}
+.calc{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:14px;
+  width:calc(100% - 32px);
+  max-width:460px;
+  max-height:calc(100% - 16px); /* телефон лежачи (висота 412): місяць і стрілки не зрізаються — прокрутка */
+  overflow-y:auto;
+}
+.calc .ch{
+  display:flex;
+  align-items:center;
+}
+.calc .ch b{
+  flex:1;
+  text-align:center;
+  font-size:calc(18px*var(--fz));
+  color:var(--tx);
+}
+.calc .ch i{
+  width:44px;
+  height:40px;
+  font-style:normal;
+  font-size:calc(26px*var(--fz));
+  color:var(--ac);
+  text-align:center;
+  line-height:40px;
+  cursor:pointer;
+}
+.calc .cg{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  margin-top:6px;
+  gap:4px;
+}
+.calc .wd{
+  text-align:center;
+  font-size:calc(12px*var(--fz));
+  color:var(--mut);
+  height:24px;
+  line-height:24px;
+}
+.calc .dd{
+  height:44px;
+  border-radius:12px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-size:calc(15px*var(--fz));
+  color:var(--dis);
+  line-height:.95;
+}
+.calc .dd.h{
+  background:var(--acbg);
+  color:var(--tx);
+  font-weight:700;
+  cursor:pointer;
+}
+.calc .dd small{
+  font-size:.62em;
+  color:var(--ac);
+}
+.calc .dd.s{
+  background:var(--ac);
+  color:var(--onac);
+}
+.calc .dd.s small{
+  color:var(--onac);
+}
+.calc .dd.t{
+  box-shadow:inset 0 0 0 1.5px var(--mut);
+}
+.calc .cb2{
+  display:flex;
+  gap:8px;
+  margin-top:14px;
+  height:46px;
+}
+.calc .cb2 button{
+  border-radius:12px;
+  font-weight:700;
+  font-size:calc(14px*var(--fz));
+  cursor:pointer;
+  line-height:.95;
+}
+.calc .note{
+  font-size:calc(12px*var(--fz));
+  color:var(--mut);
+  padding-top:8px;
+}
+.dlg .a span{
+  display:flex;
+  gap:4px;
+  white-space:nowrap;
+  margin-left:auto;
+}
+#dFlt .a button,#dEd .a button,#dQrz .a button,#dMc .a button,#dPf .a button,#dMt .a button{
+  letter-spacing:.4px;
+  padding:6px 4px;
+}
+/* 21.11 (дизайн №4): «Видалити» — руйнівна дія, не кольору «Зберегти» */
+#dEd .a>button:first-child{
+  color:var(--errtx);
+}
+.dlg .a button{
+  white-space:nowrap;
+}
+:root{
+  --sea:#BFCFDF;
+  --land:#E8E7E2;
+  --coast:#9FA6AE;
+  --names:#5E646C;
+  --halo:rgba(232,231,226,.85);
+  --qline:#B07800;
+  --dotedge:#333;
+  --sat:#0E1A24;
+}
+/* ---- Карта (1.0 LogTools.buildMap) */
+.mchips{
+  display:flex;
+  gap:9px;
+  padding:9px 8px 7px;
+  overflow-x:auto;
+  flex:none;
+  scrollbar-width:none;
+}
+.mchips::-webkit-scrollbar{
+  display:none;
+}
+.mchips button{
+  flex:none;
+  height:29px;
+  padding:0 10px;
+  border-radius:16px;
+  border:1.5px solid var(--blue);
+  background:none;
+  color:var(--blue);
+  font-weight:700;
+  font-size:calc(13px*var(--fz));
+  white-space:nowrap;
+  cursor:pointer;
+}
+.mchips button.on{
+  background:none;
+  color:var(--blue);
+}
+.mchips button.off{
+  border-color:var(--mut);
+  color:var(--tx2);
+}
+.mbox{
+  flex:1;
+  position:relative;
+  margin:0 8px 8px;
+  min-height:0;
+}
+#mapc{
+  position:absolute;
+  top:0;right:0;bottom:0;left:0; /* = inset:0 для WebView < 87 (Android 8 без оновлень) */
+  width:100%;
+  height:100%;
+  background:var(--sea);
+  touch-action:none;
+}
+.mstat{
+  position:absolute;
+  left:7px;
+  top:7px;
+  background:rgba(30,30,30,.85);
+  border-radius:12px;
+  padding:4px 10px;
+  font-size:calc(12px*var(--fz));
+  color:#DADADA;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.mstat b{
+  color:var(--ac);
+  margin-right:3px;
+}
+/* 21.11 (дизайн 0.1.2 №1): у Поле --ac темний, а плашка легенди темна в обох темах — 2,35:1 → 7,9:1 */
+:root[data-theme=pole] .m{ /* 21.11 (автор: «у Поле не виразно видно чорний текст»): рядок — біле тло з чіткою межею, текст — чорний і жирніший */
+  background:#FFFFFF;
+  border-color:#C4C4BE;
+}
+:root[data-theme=pole] .m .tx{
+  color:#000000;
+  font-weight:600;
+}
+:root[data-theme=pole] .m .tx.hi{
+  color:var(--onac);
+  font-weight:700;
+}
+:root[data-theme=pole] .m .tx.b{
+  font-weight:700;
+}
+:root[data-theme=pole] .m .sq,:root[data-theme=pole] .m .dt,:root[data-theme=pole] .m .fq,:root[data-theme=pole] .m .ut,:root[data-theme=pole] .m .ds,:root[data-theme=pole] .m .ct{
+  color:#2E2E2E;
+}
+:root[data-theme=pole] .m .ut small,:root[data-theme=pole] .m .ct .ob,:root[data-theme=pole] .m .ct .tg.dup,:root[data-theme=pole] .rep{
+  color:#4A4A4A;
+}
+:root[data-theme=pole] .m.cq .tx{
+  background:#E3EEFC;
+}
+:root[data-theme=pole] .m .tx.wkd{
+  opacity:.8;
+}
+:root[data-theme=pole] .mstat b{
+  color:#F2B93B;
+}
+.mstat span{
+  margin-right:9px;
+}
+.msat{
+  position:absolute;
+  right:7px;
+  bottom:20px;
+  background:rgba(30,30,30,.8);
+  border:1px solid rgba(255,255,255,.4);
+  border-radius:14px;
+  color:#fff;
+  font-weight:700;
+  font-size:calc(13px*var(--fz));
+  padding:6px 12px;
+  cursor:pointer;
+}
+#mtip{
+  display:none;
+  position:absolute;
+  z-index:3;
+  max-width:300px;
+  padding:8px 12px;
+  border-radius:10px;
+  background:rgba(20,20,20,.94);
+  border:1.5px solid var(--ac);
+  color:#EDEDED;
+  font-size:calc(13px*var(--fz));
+  line-height:1.45;
+  pointer-events:none;
+}
+#mcred{
+  display:none;
+  position:absolute;
+  right:8px;
+  bottom:4px;
+  font-size:9px;
+  color:rgba(255,255,255,.85);
+  text-shadow:0 0 3px #000;
+  pointer-events:none;
+}
+.quith{
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  height:46px;
+  margin-top:14px;
+  border:0;
+  border-radius:8px;
+  background:var(--errbg);
+  color:var(--errtx);
+  font:inherit;
+  font-size:calc(15px*var(--fz));
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.quith b{
+  position:relative;
+}
+.quith span{
+  position:absolute;
+  left:0;
+  top:0;
+  bottom:0;
+  width:0;
+  background:var(--errbtn);
+}
+.quitb{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:10px auto 16px;
+  width:calc(100% - 48px);
+  height:46px;
+  border:1.5px solid var(--red);
+  border-radius:23px;
+  background:transparent;
+  color:var(--red);
+  font-weight:700;
+  font-size:calc(15px*var(--fz));
+  cursor:pointer;
+}
+.quitb svg{
+  width:20px;
+  height:20px;
+  flex:none;
+}
+.lkb{
+  min-height:40px; /* 21.11 (дизайн №9): головна дія у вікні тривоги — ціль для пальця */
+  margin-left:8px;
+  padding:4px 10px;
+  border-radius:14px;
+  border:1px solid var(--ac);
+  background:transparent;
+  color:var(--ac);
+  font:inherit;
+  font-size:calc(13px*var(--fz));
+}
+/* W2: зв'язок зі станцією — «на зв'язку» (лише у браузері, крапка), «перепідключаюсь», «дані застарілі» */
+#live{
+  display:none;
+  position:fixed;
+  right:8px;
+  bottom:64px;
+  z-index:16;
+  align-items:center;
+  gap:6px;
+  padding:5px 12px;
+  border-radius:14px;
+  background:rgba(40,40,44,.94);
+  color:#fff;
+  font-size:calc(12px*var(--fz));
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+  pointer-events:none;
+}
+#live i{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--ok);
+  flex:none;
+}
+#live.ok{
+  padding:4px;
+  background:none;
+  box-shadow:none;
+  bottom:58px;
+  right:2px;
+}
+#live.ok span{
+  display:none;
+}
+#live.re i{
+  background:var(--ac);
+  animation:lvb 1s infinite;
+}
+#live.st i{
+  background:var(--red);
+}
+@keyframes lvb{
+  50%{
+    opacity:.25;
+  }
+}
+body.wide #live{
+  bottom:12px;
+}
+body.wide #live.ok{
+  top:17px;
+  right:14px;
+  bottom:auto;
+}
+/* C2: «Куди відкрито зараз» — хто чув нас за 15 хв (дотик — карта «мене чули») */
+.openl{
+  display:none;
+  margin:-2px -8px 2px;
+  padding:0 12px 3px;
+  font-size:calc(12px*var(--fz));
+  line-height:15px;
+  color:var(--ok);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  cursor:pointer;
+}
+.openl.on{
+  display:block;
+}
+/* Огляд дизайну 13.11 (docs/review/ui-2026-11-13.md): тема Поле — читабельно; цілі для пальця ≥ 36–40 px; без обрізання */
+.vx0{
+  white-space:normal;
+}
+.txp .st button{
+  height:30px;
+  font-size:calc(12px*var(--fz));
+}
+.dlg .a button{
+  min-height:40px;
+}
+.sw{
+  min-height:40px;
+}
+.chips span{
+  flex:1 1 auto;
+  padding:9px 6px;
+}
+.rgx label{
+  padding:9px 0;
+}
+.lq .st{
+  white-space:normal;
+  line-height:1.25;
+}
+.calc .dd small{
+  font-size:.7em;
+}
+/* Рішення автора 13.11 за оглядом: діапазон у два рядки («40 м» над «7,074 FT8») — однаково в Ефірі, Виклику і на ПК */
+.band{
+  display:grid;
+  grid-template-columns:auto auto;
+  justify-content:center;
+  align-content:center;
+  column-gap:8px;
+  row-gap:0;
+  line-height:1.1;
+}
+.band b{
+  grid-column:1;
+  grid-row:1;
+  font-size:.78em;
+  text-align:center;
+}
+.band .fq{
+  grid-column:1;
+  grid-row:2;
+  text-align:center;
+}
+.band i{
+  grid-column:2;
+  grid-row:1/3;
+  align-self:center;
+  margin-left:0;
+}
+/* крапка «на зв'язку» — завжди в рядку вкладок праворуч (телефон: верхній правий кут нижньої панелі; ПК: справа у верхній), нічого не перекриває */
+#live.ok{
+  bottom:38px;
+  right:2px;
+}
+.mstat{
+  white-space:normal;
+  max-width:calc(100% - 28px);
+  line-height:1.5;
+}
+.mstat span{
+  white-space:nowrap;
+  display:inline-block;
+}
+.mstat i{
+  display:inline-block;
+  vertical-align:middle;
+  margin-right:5px;
+}
+.mstat i.lgl{
+  width:14px;
+  height:3px;
+  border-radius:2px;
+  background:var(--qline);
+}
+.mstat i.lgd{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:linear-gradient(90deg,#3DDC84,#5AA3FF,#F2B93B);
+  border:1px solid #333;
+}
+:root[data-theme=pole] .dlg,:root[data-theme=pole] .calc{
+  --tx2:#5A5A5A;
+  --mut:#666666;
+  --blue:#1565D8;
+  --errtx:#B71C1C;
+  --acbg:rgba(154,79,0,.08);
+}
+/* цифри однакової ширини — щоб стовпчики не «гуляли» (крім тісного стовпчика частоти Ефіру) */
+.m .db,.m .dt,.m .ut,.m .ds,.info,.sp,.lq .w1,.lq .w2,.calc .dd,#txw,.bi,.band .fq,.mstat b{
+  font-variant-numeric:tabular-nums;
+}
+/* ПК і клавіатура: видно, де фокус (лише з клавіатури — дотик і миша без рамки) */
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.sh:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+input:focus-visible,textarea:focus-visible{
+  border-color:var(--ac)!important;
+  box-shadow:0 0 0 1px var(--ac);
+}/* Рішення автора 13.11 (прохід 3 дизайнера, docs/review/ui-2026-11-13.md): текст ≥ 11 px (рядки Ефіру, календар, діапазон),
+   цілі для пальця ≥ 32 px. Де малюнок має лишитись малим (значок «i», перемикач, рівень, «Ц.»), зона дотику більша за малюнок:
+   поля (padding) з від'ємним margin — розкладка не зсувається, а тло малюється лише всередині (background-clip). */
+.m .ut{
+  width:52px;
+}
+.m .ut small{
+  font-size:calc(11px*var(--fz));
+  letter-spacing:-.2px;
+  white-space:nowrap;
+}
+.m .ct .tg,.m .ct .hm,.m .ct .ob,.rep{
+  font-size:calc(11px*var(--fz));
+}
+.calc .dd small{
+  font-size:calc(11px*var(--fz));
+}
+.band b{
+  font-size:max(.78em,calc(11px*var(--fz)));
+}
+.band i{
+  font-size:calc(11px*var(--fz));
+}
+.txp .st button{
+  height:32px;
+  font-size:min(calc(12px*var(--fz)),13px); /* великий шрифт системи (fz 1,3): «R+рапорт» не вміщався; старий WebView — значення вище */
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+/* Аудит UX 17.11: на вузьких телефонах (360 px) «R+рапорт» не вміщався в кнопку кроку */
+@media (max-width:375px){
+  .txp .st{
+    gap:3px;
+  }
+  .txp .st button{
+    font-size:calc(11px*var(--fz));
+    font-size:min(calc(11px*var(--fz)),12px);
+    text-overflow:ellipsis;
+  }
+}
+.mchips button,.msat{
+  min-height:32px;
+}
+.oc.nr .ib,.oc.ao .ib{
+  box-sizing:content-box;
+  padding:5.5px;
+  background-clip:content-box;
+  margin-top:-5.5px;
+  margin-bottom:-5.5px;
+}
+.oc.nr .ib{
+  margin-right:11.5px;
+  margin-left:auto;
+}
+.oc.ao .ib{
+  margin-left:.5px;
+  margin-right:11.5px;
+}
+.oc.nr .gp{
+  box-sizing:content-box;
+  padding:3px;
+  margin:-3px -3px -3px 7px;
+}
+.tgl{
+  height:32px;
+  margin-top:-9px;
+  margin-bottom:-9px;
+  background:none;
+  cursor:pointer;
+}
+.tgl.on{
+  background:none;
+}
+.tgl:before{
+  content:'';
+  position:absolute;
+  left:0;
+  right:0;
+  top:9px;
+  height:14px;
+  border-radius:7px;
+  background:var(--trk);
+}
+.tgl.on:before{
+  background:var(--actrk);
+}
+.tgl:after{
+  top:3px;
+}
+.lvl{
+  box-sizing:content-box;
+  padding:0 11.5px;
+  margin-left:-13.5px;
+  margin-right:-11.5px;
+  background-clip:content-box;
+}
+.lvl i{
+  left:11.5px;
+  right:11.5px;
+}
+.hdr span[title]{
+  display:inline-block;
+  padding:8px 0;
+  margin:-8px 0;
+}
+.vold input{
+  height:32px;
+  padding:15px 0;
+  box-sizing:border-box;
+  background-clip:content-box!important;
+}
+.hdr span[title]{
+  width:32.5px!important;
+  padding:8px 4.5px;
+  margin:-8px -4.5px;
+}
+}/* 14.11: довідка в програмі (Опції → Довідка) */
+.hlp .hb .md h2{font-size:calc(17px*var(--fz));margin:4px 0 8px;color:var(--ac)}
+.hlp .hb .md h3{font-size:calc(15px*var(--fz));margin:18px 0 6px;color:var(--ac)}
+.hlp .hb .md h4,.hlp .hb .md h5{font-size:calc(14px*var(--fz));margin:12px 0 4px}
+.hlp .hb .md p{margin:0 0 8px}
+.hlp .hb .md ul,.hlp .hb .md ol{margin:0 0 8px;padding-left:20px}
+.hlp .hb .md li{margin:2px 0}.hlp .hb .md li.sub{margin-left:16px}
+.hlp .hb .md code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:rgba(127,127,127,.15);border-radius:4px;padding:0 3px}
+.hlp .hb .md .mdt{overflow-x:auto;margin:0 0 10px}
+.hlp .hb .md table{border-collapse:collapse;font-size:calc(13px*var(--fz))}
+.hlp .hb .md th,.hlp .hb .md td{border:1px solid rgba(127,127,127,.35);padding:4px 6px;text-align:left;vertical-align:top}
+.hlp .hb .md th{font-weight:700}
+/* 14.11 (автор): рядок стану під діапазоном — зона дотику ≥ 32 px */
+#infoA:not(.two){min-height:32px;box-sizing:border-box;padding-top:8px;padding-bottom:8px}
+
+/* 19.11 (автор, знімки з телефона: «відступи поправ»): смуга стану й смуга циклу — у межах картки, по краях кнопок;
+   рядки «Виклику» рівні й третій не ховається під смугою циклу; «CQ» в один рядок; у кнопок кроків — поля всередині */
+.info{margin:6px 0 0;padding-left:8px;padding-right:8px;border-radius:8px}
+.info.two{max-height:none;padding-top:3px;padding-bottom:3px;margin-bottom:0}
+.cyc{margin:0;padding:7px 0 9px}
+.txp .cq{width:auto;min-width:61px;padding:0 10px;white-space:nowrap;flex:none}
+.txp .st{gap:4px}
+.txp .st button{flex:1 1 auto;min-width:36px;padding:0 6px;text-overflow:clip}
+.info .nw{white-space:nowrap}
+.info.two{line-height:calc(16px*var(--fz));overflow:hidden}
+/* 19.11 (автор, знімок з телефона: «відступи поправ»): рівні поля картки передачі зверху й знизу,
+   однакові проміжки між рядками, від меню — як збоку */
+.txp{padding:10px 12px 10px;margin-bottom:7px}
+.txp .r{margin-top:8px}
+.txp .st{margin-top:8px}
+/* 19.11: Chrome на телефоні (особливо «Версія для ПК») не роздуває текст сам — розміри лише наші */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 19.11 (перевірка Windows): кружок/квадратик вибору не впритул до тексту (пробіл у content WebView2 стискав) */
+.chs .bi:before{display:inline-block;min-width:1.5em}

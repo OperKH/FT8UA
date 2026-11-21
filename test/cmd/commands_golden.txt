@@ -1,0 +1,103 @@
+s tx → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+s cq → {"ok":false,"msg":"Спершу вкажіть свій позивний і локатор: Опції → Станція"}
+s tune → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+s call&k=x → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+s set&k=callsign&v=UT3UTX → {"ok":true,"msg":"UT3UTX"}
+s set&k=grid&v=KO50 → {"ok":true,"msg":"KO50"}
+s set&k=nosuch&v=1 → {"ok":false,"msg":"невідомий параметр"}
+s tx&v=1 → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+s call&k=x → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+s tune&v=1 → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+s tune&v=0 → {"ok":true,"msg":"Тон вимкнено"}
+s tx&v=0 → {"ok":true,"msg":"TX"}
+s vox&b=7074000 → {"ok":true,"msg":""}
+n vox&b=14074000 → {"ok":true,"msg":""}
+r vox&b=7074000 → {"ok":true,"msg":""}
+s tx → {"ok":true,"msg":"TX"}
+s tx → {"ok":true,"msg":"TX"}
+s tx&v=1 → {"ok":true,"msg":"TX"}
+s tx&v=0 → {"ok":true,"msg":"TX"}
+s cq → {"ok":true,"msg":"CQ"}
+s cq → {"ok":true,"msg":"CQ"}
+s stop → {"ok":true,"msg":"Передачу зупинено"}
+s rx → {"ok":true,"msg":"RX"}
+s rx → {"ok":true,"msg":"RX"}
+s call&k=nosuch → {"ok":false,"msg":"повідомлення вже немає в списку"}
+s auto → {"ok":true,"msg":"Автопілот увімкнено"}
+s auto → {"ok":true,"msg":"Автопілот вимкнено"}
+s auto&v=1 → {"ok":true,"msg":"Автопілот увімкнено"}
+s auto&v=0 → {"ok":true,"msg":"Автопілот вимкнено"}
+s fn&o=3 → {"ok":true,"msg":""}
+s fn → {"ok":true,"msg":""}
+s slot → {"ok":true,"msg":"Слот: непарний (15/45)"}
+s slot → {"ok":true,"msg":"Слот: парний (00/30)"}
+s txhz&hz=50 → {"ok":false,"msg":"частота поза межами"}
+s txhz&hz=1234 → {"ok":true,"msg":"TX 1234 Гц"}
+s txhz&hz=3001 → {"ok":false,"msg":"частота поза межами"}
+s txhz → {"ok":false,"msg":"частота поза межами"}
+s band&i=-1 → {"ok":false,"msg":"немає такого діапазону"}
+s band&i=0 → {"ok":true,"msg":"160m FT8"}
+s band&i=3 → {"ok":true,"msg":"80m FT8"}
+s band&i=9999 → {"ok":false,"msg":"немає такого діапазону"}
+s clear → {"ok":true,"msg":""}
+s clearmine → {"ok":true,"msg":""}
+s vol&v=50 → {"ok":true,"msg":"50%"}
+s vol&v=200 → {"ok":true,"msg":"100%"}
+s vol&v=-3 → {"ok":true,"msg":"0%"}
+s vol → {"ok":true,"msg":"100%"}
+s logrestore → {"ok":false,"msg":"Автокопію «FT8UA/UT3UTX/ft8ua_log.adi» не знайдено — виберіть файл в «Опції → Журнал → Імпорт журналу (ADI)»"}
+s lgdismiss → {"ok":true,"msg":""}
+s impundo → {"ok":false,"msg":"Немає імпорту, який можна скасувати"}
+s impundo&go=1 → {"ok":true,"msg":"Імпорт скасовано: прибрано 0 QSO"}
+s impundo&ok=1 → {"ok":true,"msg":"Імпорт скасовано: прибрано 0 QSO"}
+s logclear → {"ok":false,"msg":"Журнал і так порожній"}
+s logclear&go=1 → {"ok":false,"msg":"Не вдалося зберегти копію журналу — нічого не видалено"}
+s logedit&id=0&call=X → {"ok":false,"msg":"Помилка: позивний"}
+s logedit&id=5&call=ab → {"ok":false,"msg":"Помилка: позивний"}
+s logedit&id=1&call=dl1abc&sent=-10&rcvd=-12&cm=x → {"ok":true,"msg":"QSO збережено"}
+s logdel&id=1 → {"ok":true,"msg":"QSO видалено"}
+s logdel → {"ok":true,"msg":"QSO видалено"}
+s remotelogout → {"ok":false,"msg":"Активних входів через сайт немає"}
+s remotelogout&go=1 → {"ok":true,"msg":"Усі входи через сайт завершено"}
+s upddl → {"ok":false,"msg":"Немає нової версії — спершу «Перевірити»"}
+n upddl → {"ok":false,"msg":"Оновлення встановлюється лише на самому пристрої"}
+r upddl → {"ok":false,"msg":"Оновлення встановлюється лише на самому пристрої"}
+s updinstall → {"ok":false,"msg":"Спершу завантажте оновлення"}
+n updinstall&go=1 → {"ok":false,"msg":"Оновлення встановлюється лише на самому пристрої"}
+r updinstall → {"ok":false,"msg":"Оновлення встановлюється лише на самому пристрої"}
+s sessno → {"ok":false,"msg":""}
+s sessadopt → {"ok":false,"msg":"Сесія вже для UT3UTX"}
+s sessadopt&go=1 → {"ok":false,"msg":"Сесія вже для UT3UTX"}
+s vertap → {"ok":true,"msg":""}
+s vertap → {"ok":true,"msg":""}
+s vertap → {"ok":true,"msg":""}
+s vertap → {"ok":true,"msg":""}
+s vertap → {"ok":true,"msg":""}
+s vertap → {"ok":true,"msg":""}
+s vertap → {"ok":true,"msg":"","dev":true}
+s vertap → {"ok":true,"msg":""}
+s wavclear → {"ok":true,"msg":"Видалено записів WAV: 0 (0 МБ)"}
+s devhide → {"ok":true,"msg":"Розділ «Розробник» сховано"}
+s gpsgrid → {"ok":false,"msg":"Геолокація недоступна"}
+s contestnew → {"ok":true,"msg":"Змагання почато: номер 0001"}
+s contest&v=on → {"ok":true,"msg":"Режим змагань увімкнено: UKR · № 0001 · 0 QSO · лишаю вашу частоту 3.531 МГц"}
+s contest&v=start → {"ok":true,"msg":"Змагання почато: номер 0001"}
+s contest&v=off → {"ok":true,"msg":"Режим змагань вимкнено"}
+s contest → {"ok":true,"msg":"Режим змагань вимкнено"}
+s cabrillo → {"ok":true,"msg":"Звіт Cabrillo: api/cabrillo"}
+s cattest → {"ok":false,"msg":"Трансивер не підключено"}
+s ptttest → {"ok":false,"msg":"PTT через VOX — перевірте тоном для налаштування"}
+s set&k=desk.ptt&v=CAT → {"ok":false,"msg":"невідомий параметр"}
+s qrzkey → {"ok":true,"msg":"QRZ Logbook: ключ API не працює (потрібна підписка або перевірте ключ)"}
+s qrzdl → {"ok":true,"msg":"Спершу введіть ключ API логбука в «Підключення QRZ.com»"}
+s qrzsync → {"ok":false,"msg":"Спершу введіть ключ API логбука в «Підключення QRZ.com»"}
+s qrzsync&go=1 → {"ok":true,"msg":"Надсилаю в QRZ…"}
+s updcheck → {"ok":true,"msg":"Перевіряю оновлення…"}
+s synctime → {"ok":true,"msg":"Синхронізую час з інтернетом…"}
+s quit → {"ok":true,"msg":"FT8UA вимикається"}
+s nosuch → {"ok":false,"msg":"Ще не реалізовано у 2.0: nosuch"}
+s → {"ok":false,"msg":"Ще не реалізовано у 2.0: "}
+r tx → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
+n cq → {"ok":true,"msg":"CQ"}
+r stop → {"ok":true,"msg":"Передачу зупинено"}
+права: передача через сайт [auto, call, cq, fn, ptttest, slot, tune, tx, txhz]; ніколи через сайт [crash, devhide, logclear, remotelogout, upddl, updinstall]; лише на пристрої [crash, upddl, updinstall]; журнал причин [auto, band, call, cq, ptttest, slot, stop, tune, tx, txhz]; узгоджено з сайтом: true

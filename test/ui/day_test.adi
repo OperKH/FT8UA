@@ -1,0 +1,16 @@
+<adif_ver:5>3.1.4 <eoh>
+<call:5>SP9XX <gridsquare:4>JO90 <band:3>20m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>0615 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>DL1AA <gridsquare:4>JO62 <band:3>20m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>0737 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:6>EA1ZZZ <gridsquare:4>IN73 <band:3>20m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>0834 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:6>JA1ABC <gridsquare:4>PM95 <band:3>20m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>0908 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:4>W1AW <gridsquare:4>FN31 <band:3>20m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1023 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>OH2BH <gridsquare:4>KP20 <band:3>40m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1158 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>G4XYZ <gridsquare:4>IO91 <band:3>40m <mode:3>FT4 <qso_date:8>20261109 <time_on:4>1238 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:6>UR5ABC <gridsquare:4>KN98 <band:3>40m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1330 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>VK3XX <gridsquare:4>QF22 <band:3>15m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1440 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>PY2AA <gridsquare:4>GG66 <band:3>15m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1537 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>ZS6AB <gridsquare:4>KG33 <band:3>15m <mode:3>FT4 <qso_date:8>20261109 <time_on:4>1604 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>LU1AA <gridsquare:4>GF05 <band:3>15m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1738 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>I2ABC <gridsquare:4>JN45 <band:3>20m <mode:3>FT4 <qso_date:8>20261109 <time_on:4>1800 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>OK1AB <gridsquare:4>JO70 <band:3>20m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>1958 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>
+<call:5>HA5XX <gridsquare:4>JN97 <band:3>40m <mode:3>FT8 <qso_date:8>20261109 <time_on:4>2053 <rst_sent:3>-10 <rst_rcvd:3>-12 <station_callsign:6>UT3UTX <eor>

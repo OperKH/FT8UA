@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FT8UA
+Comment=FT8/FT4 (UARO)
+Exec=@DIR@/ft8ua.sh
+Path=@DIR@
+Icon=@DIR@/ft8ua.png
+Terminal=false
+Categories=HamRadio;Network;

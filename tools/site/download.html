@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="FT8UA — програма FT8 і FT4 для радіоаматорів: Android, Windows, Linux. Версія {{VERSION}}.">
+<meta name="color-scheme" content="dark light">
+<!-- Згенеровано tools/site/site_page.py з шаблону tools/site/download.html (стиль — tools/site/site.css). Не правити на сервері. -->
+<link rel="icon" href="favicon.ico?v=k3" sizes="16x16 32x32 48x48">
+<link rel="icon" href="logo.svg?v=k3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=k3">
+<link rel="stylesheet" href="site.css?v={{CSSV}}">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="/" aria-label="FT8UA — головна"><img src="logo.svg" width="36" height="36" alt=""><span>FT8<b>UA</b></span></a>
+<nav aria-label="Розділи">{{NAV}}</nav>
+</div></header>
+<main class="wrap">
+{{BODY}}
+</main>
+<footer><div class="wrap">FT8UA — вільне ПЗ (GPLv3).<br>ГО «Оператори аматорських радіостанцій України»</div></footer>
+</body>
+</html>
+<!--СТОРІНКА:index-->
+<section class="hero">
+<h1>Завантажити FT8UA</h1>
+<p class="lead">FT8 і FT4 для радіоаматорів. Одна програма для телефона й ПК: прийом, QSO, автопілот, журнал.</p>
+<p class="meta"><span class="tag">Альфа</span> Версія {{VERSION}} · {{DATE}}</p>
+</section>
+
+<div class="grid">
+{{CARDS}}
+</div>
+
+<h2>Що нового в {{VERSION}}</h2>
+<div class="box">
+{{NOTES}}
+</div>
+
+<div class="cols">
+<section>
+<h2>Системні вимоги</h2>
+<div class="box"><ul>
+<li><b>Android</b> 8.0 і новіший. Бажано свіжий системний WebView.</li>
+<li><b>Windows</b> 11 x64. Потрібен WebView2 Runtime (у Windows 11 вже є). Java установник ставить сам.</li>
+<li><b>Linux</b>: Ubuntu 24.04 або новіша, x64. Для окремого вікна — webkit2gtk-4.1, інакше програма відкриється в браузері.</li>
+<li><b>Трансивер</b>: керування через CAT, VOX або RTS/DTR (Digirig, SignaLink тощо).</li>
+<li>Для точного часу — інтернет або GPS.</li>
+</ul></div>
+</section>
+<section>
+<h2>Відомі обмеження</h2>
+<div class="box"><ul>
+<li>Альфа-версія: можливі хибні розшифровки й зависання. Час від часу експортуйте журнал і налаштування.</li>
+<li>Установник Windows без цифрового підпису: SmartScreen покаже «Невідомий видавець».</li>
+<li>Передачу в ефір перевірено не на всіх трансиверах і ПК.</li>
+<li>На дуже слабких сигналах (−21 дБ і нижче) декодування ще вдосконалюється.</li>
+<li>Після автооновлення на Android програму треба відкрити самому.</li>
+<li>Не відкривайте чужі посилання на станції виду <code>?dev=</code>.</li>
+<li>Інтерфейс — українською, англійською — частково.</li>
+</ul></div>
+</section>
+</div>
+
+<h2 id="dani">Що програма надсилає в мережу</h2>
+<div class="box"><ul>
+<li><b>Журнал роботи (лише альфа-версія)</b> — на сервер UARO раз на 6 год і після падіння: позивний, розшифровки, QSO, помилки, налаштування. Паролі, ключі й e-mail приховано. Вимкнути: Опції → Альфа-версія.</li>
+<li><b>PSK Reporter</b> — позивні, які ви чуєте, з частотою й рівнем, і ваш позивний з локатором. Вимкнути: Опції → Журнал.</li>
+<li><b>QRZ</b> — лише якщо ви вписали свій вхід або ключ: пошук позивних і надсилання QSO в QRZ Logbook.</li>
+<li><b>Віддалений доступ через сайт</b> — лише якщо ввімкнено: з'єднання станції з ft8ua.uaro.org.ua. Передача з інтернету — окремим перемикачем, типово вимкнена.</li>
+<li><b>Службове</b> — перевірка оновлень на ft8ua.uaro.org.ua, точний час (NTP), довідник префіксів cty.dat (раз на 30 днів), прогноз проходження HAMQSL.</li>
+<li>Дані не продаються й не передаються третім особам. Код відкритий: <a href="https://github.com/uaro-radio/FT8UA">github.com/uaro-radio/FT8UA</a>.</li>
+</ul></div>
+
+<h2>Повідомити про проблему</h2>
+<div class="box">
+<p>Альфа-версія сама надсилає журнал роботи автору раз на 6 год і після падіння. Вимкнути — Опції → Альфа-версія.</p>
+<p>Що сталося — коротко в Telegram <a href="https://t.me/UT3UTX">UT3UTX</a>: що робили, час (UTC), трансивер, телефон чи ОС.</p>
+{{TESTERAM}}
+</div>
+<!--СТОРІНКА:testeram-->
+<div class="doc">
+<p><a class="back" href="./">← Завантажити FT8UA</a></p>
+<h1 class="title">Інструкція тестерам</h1>
+<p class="meta"><span class="tag">Альфа</span> FT8UA {{VERSION}}</p>
+<div class="box">
+{{DOC}}
+</div>
+<p><a class="tg" href="https://t.me/UT3UTX">Написати автору в Telegram</a></p>
+</div>

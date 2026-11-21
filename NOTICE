@@ -1,0 +1,32 @@
+FT8UA
+Copyright (C) 2026 Леонід Павлюченко (UT3UTX), ГО «Оператори аматорських радіостанцій України»
+
+Ця програма є вільним програмним забезпеченням: її можна поширювати й змінювати
+на умовах GNU General Public License версії 3 (див. файл LICENSE).
+Програма поширюється БЕЗ ЖОДНИХ ГАРАНТІЙ.
+
+--------------------------------------------------------------------------------
+Використані роботи інших авторів
+--------------------------------------------------------------------------------
+
+WSJT-X (FT8/FT4, LDPC, декодування) — GNU GPL v3
+  Декодер FT8UA (Ft8Wsjt, Ft4Wsjt, Ldpc174 та пов'язані класи) є портом
+  алгоритмів WSJT-X. © Joe Taylor (K1JT), Steve Franke (K9AN), Bill Somerville (G4WJS)
+  та учасники проєкту WSJT. https://wsjt.sourceforge.io/
+  Протоколи FT8 і FT4 розроблено K1JT, K9AN та K1BW.
+
+Бібліотеки (у каталозі lib/ та android/app/lib):
+  sqlite-jdbc (org.xerial) — Apache License 2.0; містить код David Crawshaw (BSD).
+    Власне SQLite — суспільне надбання (public domain).
+  jSerialComm (Fazecast) — подвійна ліцензія LGPL v3 / Apache License 2.0.
+  avaje-webview — MIT License (LICENSE у github.com/avaje/avaje-webview, тег 0.10).
+  webview (github.com/webview/webview 0.11.0; власна libwebview для Linux) — MIT License,
+    © Serge Zaitsev, Steffen André Langnes.
+  usb-serial-for-android (mik3y) — MIT License, © Google Inc., Mike Wakerly.
+  Звірено 17.11.2026 з файлами LICENSE/pom.xml у jar і в репозиторіях проєктів (тегах версій).
+
+Шрифт прапорів web/ua2_flags.woff2 — Twemoji Country Flags: графіка Twemoji © Twitter/X,
+  CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/); пакет country-flag-emoji-polyfill — MIT.
+
+Повні тексти ліцензій бібліотек — у їхніх пакетах (META-INF) і на сторінках проєктів.
+Перелік звіряти перед кожним публічним випуском.

@@ -1,0 +1,114 @@
+package ua.ft8ua.core;
+
+import ua.ft8ua.core.cat.Cat;
+import ua.ft8ua.core.web.Http;
+import ua.ft8ua.desk.JdbcDb;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/**
+ * Сторожа CAT (12.11.2026): порт зник → передача зупинена й вимкнена, лампа «CAT втрачено», перепідключення, PTT OFF першим;
+ * поки CAT немає — передачу не ввімкнути; стоп передачі при КСХ ≥ 3 чотири секунди поспіль; журнал причин передачі.
+ */
+public class CatGuardTest {
+    static int fails = 0, n = 0;
+    static void check(String w, boolean ok) { n++; if (!ok) fails++; System.out.println((ok ? "  ✓ " : "  ✗ ") + w); }
+
+    static volatile boolean connected = true;
+    static volatile int reopens = 0;
+    static final List<String> sent = Collections.synchronizedList(new ArrayList<String>());
+    static final List<String> alerts = new ArrayList<String>();
+    static Cat cat;
+
+    static final class Plat implements App.Platform, App.Devices, Lamp.Health, App.Alerts {
+        public Station.AudioOut audioOut() { return new Station.AudioOut() { public int rate() { return 48000; } public void play(float[] w) { } public void stop() { } }; }
+        public Station.Ptt ptt() { return on -> { Cat c = cat; if (c != null) c.ptt(on); }; }
+        public boolean setDial(long hz) { return true; }
+        public byte[] asset(String nm) { return null; }
+        public List<String> soundDevices(boolean in) { return new ArrayList<String>(); }
+        public List<String> serialPorts() { return Arrays.asList("USB: test [0001:0002/0]"); }
+        public String rigStatus() { return connected ? "ok" : "lost"; }
+        public String soundStatus() { return "ok"; }
+        public String reopenRig() { reopens++; connected = true; cat.ptt(false); return ""; }
+        public String reopenSound() { return ""; }
+        public void setVolume(float v) { }
+        public Cat cat() { return cat; }
+        public Boolean rigConnected() { return connected; }
+        public Boolean backgroundAllowed() { return null; }
+        public void called(String from, int snr, String text) { }
+        public void info(String msg) { alerts.add(msg); }
+    }
+
+    static App app;
+    static String get(String url) { Http.Request r = new Http.Request("GET", url); r.headers.put("User-Agent", "Mozilla/5.0 (Linux; Android 15) WebView"); r.headers.put("Sec-Fetch-Site", "same-origin"); /* як екран (WebView) */ return new String(app.handle(r).body, StandardCharsets.UTF_8); }
+
+    public static void main(String[] a) throws Exception {
+        File db = File.createTempFile("catguard", ".db"); db.delete();
+        cat = new Cat(Cat.ICOM, 0x94, Cat.PTT_CAT, new Cat.Link() {
+            public void write(byte[] b) { StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02X", x & 0xFF)); sent.add(s.toString()); }
+            public void setRts(boolean on) { }
+            public void setDtr(boolean on) { }
+        });
+        app = new App(new JdbcDb(db.getPath()), new Plat(), System::currentTimeMillis);
+        get("/api/cmd?c=set&k=callsign&v=UT3UTX");
+        get("/api/cmd?c=set&k=grid&v=KO50");
+        app.set("desk.port", "USB: test [0001:0002/0]");
+        app.set("desk.ptt", "CAT");
+
+        app.guards.catGuard();
+        check("порт на місці — CAT не втрачено", !app.catLost);
+        app.qso.setActivated(true);
+        check("передачу ввімкнено", app.qso.activated());
+
+        connected = false;
+        app.guards.catGuard();
+        check("порт зник — CAT втрачено", app.catLost);
+        check("передачу вимкнено одразу", !app.qso.activated() && !app.station.transmitting());
+        check("підказка користувачу (КСХ, кабель, ферити)", app.noteText.contains("CAT втрачено") && !alerts.isEmpty());
+        check("лампа: «CAT втрачено»", app.state().contains("CAT втрачено"));
+
+        app.qso.setActivated(true);
+        app.guards.catGuard();
+        check("поки CAT немає — передачу не ввімкнути", !app.qso.activated());
+
+        sent.clear();
+        app.guards.catRetryAt = 0;
+        app.guards.catGuard();
+        for (int i = 0; i < 50 && app.guards.catReopening; i++) Thread.sleep(20);
+        check("перепідключення спробовано", reopens == 1);
+        check("після підключення першою іде команда «PTT OFF» (FE FE 94 E0 1C 00 00 FD)", !sent.isEmpty() && sent.get(0).equals("FEFE94E01C0000FD"));
+        app.guards.catGuard();
+        check("CAT відновлено", !app.catLost && app.noteText.contains("CAT відновлено"));
+
+        // КСХ: 4 секунди поспіль ≥ 3,0 під час передачі → стоп
+        get("/api/cmd?c=tune&v=1");
+        boolean tx = app.station.transmitting();
+        check("налаштування (тон) — йде передача", tx);
+        app.qso.setActivated(true);
+        for (int i = 0; i < 3; i++) { cat.swr = 130; app.guards.meterTick(); }
+        check("3 с поганого КСХ — ще передаємо (лише попередження)", app.station.transmitting());
+        cat.swr = 130; app.guards.meterTick();
+        check("4 с поганого КСХ — передачу зупинено й вимкнено", !app.station.transmitting() && !app.qso.activated() && app.noteText.contains("КСХ"));
+
+        get("/api/cmd?c=tune&v=1");
+        for (int i = 0; i < 3; i++) { cat.swr = 130; app.guards.meterTick(); }
+        cat.swr = 60; app.guards.meterTick();
+        cat.swr = 130; app.guards.meterTick();
+        check("короткі сплески КСХ (не поспіль) — передачу не зупинено", app.station.transmitting());
+        app.station.stopTx();
+
+        // журнал причин передачі
+        get("/api/cmd?c=slot");
+        String rep = new String(Report.build(app), StandardCharsets.UTF_8);
+        check("звіт: зміна слоту вручну і команда з екрана", rep.contains("Слот TX") && rep.contains("вручну") && rep.contains("Команда slot — екран"));
+        Http.Request r = new Http.Request("GET", "/api/cmd?c=slot"); r.remote = true;
+        app.handle(r);
+        rep = new String(Report.build(app), StandardCharsets.UTF_8);
+        check("звіт: команда через сайт підписана «сайт»", rep.contains("Команда slot — сайт"));
+
+        System.out.println(fails == 0 ? "СТОРОЖА CAT: УСІ " + n + " ПЕРЕВІРОК ЗЕЛЕНІ" : "СТОРОЖА CAT: ПРОВАЛЕНО " + fails + " з " + n);
+        System.exit(fails == 0 ? 0 : 1);
+    }
+}
