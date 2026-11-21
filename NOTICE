@@ -25,6 +25,10 @@ WSJT-X (FT8/FT4, LDPC, декодування) — GNU GPL v3
   usb-serial-for-android (mik3y) — MIT License, © Google Inc., Mike Wakerly.
   Звірено 17.11.2026 з файлами LICENSE/pom.xml у jar і в репозиторіях проєктів (тегах версій).
 
+Середовище Java в пакетах для Windows і Linux — Eclipse Temurin (OpenJDK), GNU GPL v2 з Classpath Exception.
+  https://adoptium.net/
+Установник Windows — NSIS (Nullsoft Scriptable Install System), zlib/libpng License. https://nsis.sourceforge.io/
+
 Шрифт прапорів web/ua2_flags.woff2 — Twemoji Country Flags: графіка Twemoji © Twitter/X,
   CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/); пакет country-flag-emoji-polyfill — MIT.
 

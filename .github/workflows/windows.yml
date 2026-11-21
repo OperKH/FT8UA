@@ -1,0 +1,58 @@
+# Установник Windows (setup.exe) — збірка з коду цього репозиторію на GitHub Actions і підпис через SignPath.
+# Підпис — лише коли задано змінну репозиторію SIGNPATH_ORG_ID і секрет SIGNPATH_API_TOKEN (після схвалення SignPath Foundation);
+# без них — непідписаний установник (як на сайті зараз).
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: NSIS
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis > /dev/null
+      - name: tools/pack_windows.sh
+        run: |
+          JDK=$JAVA_HOME bash tools/pack_windows.sh
+          V=$(sed -n 1p VERSION | tr -d '\r ')
+          echo "V=$V" >> "$GITHUB_ENV"
+          mkdir -p dist && cp "desk/out/windows/FT8UA-$V-setup.exe" dist/
+      - name: Непідписаний установник
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: FT8UA-${{ env.V }}-setup-unsigned
+          path: dist/FT8UA-${{ env.V }}-setup.exe
+          if-no-files-found: error
+      - name: Підпис (SignPath)
+        if: ${{ vars.SIGNPATH_ORG_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: ft8ua
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: zip і SHA-256
+        run: |
+          D=dist; [ -d signed ] && D=signed
+          cd "$D"
+          zip -q -X "FT8UA-$V-windows-setup.zip" "FT8UA-$V-setup.exe"
+          sha256sum "FT8UA-$V-setup.exe" "FT8UA-$V-windows-setup.zip" | tee SHA256SUMS
+          { echo "### FT8UA $V — Windows"; [ "$D" = signed ] && echo "Підписано (SignPath)" || echo "Без підпису"; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "OUTD=$D" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FT8UA-${{ env.V }}-windows
+          path: ${{ env.OUTD }}/
+          if-no-files-found: error

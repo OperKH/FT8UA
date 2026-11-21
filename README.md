@@ -44,6 +44,9 @@
 ## Повідомити про проблему
 [Issues](../../issues) або Telegram [@UT3UTX](https://t.me/UT3UTX): що робили, що очікували, що сталося, коли (UTC), версія програми.
 
+## Підпис коду
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Підписуватиметься лише установник Windows, зібраний тут у GitHub Actions (заявку до SignPath Foundation подано; до схвалення установник без підпису) — див. [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
 ## Ліцензія
 GNU GPL v3 — див. [LICENSE](LICENSE). Декодер FT8/FT4 — порт алгоритмів WSJT-X (GPL v3); подяки й ліцензії бібліотек — у [NOTICE](NOTICE).
 
