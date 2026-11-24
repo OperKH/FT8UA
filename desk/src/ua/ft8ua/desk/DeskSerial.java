@@ -19,7 +19,7 @@ public final class DeskSerial implements Cat.Link {
     /** «COM5 — Silicon Labs CP210x …» */
     public static List<String> ports() {
         List<String> l = new ArrayList<String>();
-        for (SerialPort p : SerialPort.getCommPorts()) l.add(p.getSystemPortName() + " — " + p.getPortDescription());
+        for (SerialPort p : SerialPort.getCommPorts()) if (!WinLook.MAC || !p.getSystemPortName().startsWith("tty.")) l.add(p.getSystemPortName() + " — " + p.getPortDescription());
         return l;
     }
 

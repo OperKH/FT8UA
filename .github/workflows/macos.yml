@@ -1,0 +1,60 @@
+# Пакет macOS (.dmg) для Apple Silicon (arm64) і Intel (x64) — збірка з коду цього репозиторію на GitHub Actions.
+# Без підпису Apple (альфа): ad-hoc підпис, перший запуск — «Все одно відкрити» (desk/mac/README.txt). Запуск — вручну.
+name: macOS app
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: 'Образи JSON: черга Apple Silicon буває зайнята — інший образ'
+        default: '["macos-15","macos-15-intel"]'
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}   # macos-latest — arm64 (Apple Silicon), macos-15-intel — x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: tools/pack_mac.sh
+        run: |
+          set -o pipefail
+          F=$(JDK=$JAVA_HOME bash tools/pack_mac.sh | tail -1)
+          [ -f "$F" ] || { echo "::error::немає .dmg"; exit 1; }
+          echo "F=$F" >> "$GITHUB_ENV"
+          shasum -a 256 "$F" | sed 's#  .*/#  #' | tee "$F.sha256"
+          { echo "### $(basename "$F")"; echo '```'; cat "$F.sha256"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Димова перевірка (запуск, /api/state)
+        run: |
+          M=$(mktemp -d); hdiutil attach -quiet -nobrowse -mountpoint "$M" "$F"
+          "$M/FT8UA.app/Contents/MacOS/FT8UA" > run.log 2>&1 &
+          P=$!; ok=0
+          for i in $(seq 1 60); do
+            if curl -s -m 2 http://127.0.0.1:7051/api/state | grep -o '"ver":"[^"]*"'; then ok=1; break; fi
+            sleep 1
+          done
+          sleep 15; screencapture -x shot.png || true
+          air=0; python3 tools/air_test.py http://127.0.0.1:7051 2 && air=1; screencapture -x shot2.png || true
+          q=0; timeout_s=20; osascript -e 'tell application id "org.uaro.ft8ua" to quit' & for i in $(seq 1 $timeout_s); do kill -0 $P 2>/dev/null || { q=1; break; }; sleep 1; done
+          if [ $q = 1 ]; then wait $P && rc=0 || rc=$?; echo "код виходу $rc"; [ $rc = 0 ] || q=0; fi  # 0 — System.exit із shutdown(), не збій
+          echo "вихід через macOS: $q"
+          kill $P 2>/dev/null || true; sleep 2; kill -9 $P 2>/dev/null || true
+          hdiutil detach -quiet -force "$M" || true
+          tail -30 run.log
+          grep -q 'меню й вихід налаштовано' run.log || { echo "::error::вікно або меню macOS не створено"; exit 1; }
+          [ $air = 1 ] || { echo "::error::тестовий ефір: QSO не зроблено"; exit 1; }
+          [ $q = 1 ] || { echo "::error::програма не вийшла за запитом macOS"; exit 1; }
+          [ $ok = 1 ] || { echo "::error::програма не відповіла на /api/state за 60 с"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shot-${{ matrix.os }}", path: "shot*.png", if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FT8UA-macos-${{ contains(matrix.os, 'intel') && 'x64' || 'arm64' }}
+          path: desk/out/mac/
+          if-no-files-found: error

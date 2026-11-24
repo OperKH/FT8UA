@@ -387,7 +387,7 @@ public final class Ft8Service extends Service {
                 else registerReceiver(usbRx, new android.content.IntentFilter(UsbSerial.ACTION));
             }
             final Cat c = new Cat(rig == null ? Cat.ICOM : rig.set, app.rigCiv(rig), mode, usb);
-            if (usb.open(this, port, baud, c)) { c.ptt(false); cat = c; c.setFreq(app.qso.band); c.setUsbMode(); }
+            if (usb.open(this, port, baud, c)) { c.ptt(false); if ("1".equals(app.setting("desk.rts", "0")) && Rigs.rtsHandshake(rig) && mode != Cat.PTT_RTS) usb.setRts(true); cat = c; c.setFreq(app.qso.band); c.setUsbMode(); } // 22.11: Yaesu з CAT RTS
         }
     }
 
@@ -559,7 +559,7 @@ public final class Ft8Service extends Service {
             try {
                 android.content.ContentResolver cr = getContentResolver();
                 android.net.Uri col = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-                q = cr.query(col, new String[]{android.provider.MediaStore.MediaColumns._ID}, android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=?", new String[]{fileOf(name), dirOf(name)}, null);
+                q = cr.query(col, new String[]{android.provider.MediaStore.MediaColumns._ID}, OWN, own(name), android.provider.MediaStore.MediaColumns._ID + " DESC");
                 if (q == null || !q.moveToFirst()) return null;
                 android.net.Uri u = android.content.ContentUris.withAppendedId(col, q.getLong(0));
                 java.io.InputStream in = cr.openInputStream(u);
@@ -572,19 +572,31 @@ public final class Ft8Service extends Service {
                 } finally { try { in.close(); } catch (Throwable ignored) { } }
             } catch (Throwable e) { return null; } finally { if (q != null) q.close(); }
         }
+        /** Наш файл і його копії «ім'я (N).adi», «ім'я_kN.adi»: так їх називає Android, якщо ім'я зайняте файлом попередньої установки (чужий — не видалити). Лише в підтеці позивного: у «FT8UA/» — експорти людини. */
+        static final String OWN = android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=? AND (" + android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? OR " + android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? OR " + android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?)";
+        String[] own(String name) {
+            String f = fileOf(name), st = f.replaceAll("\\.[^.]*$", ""), ex = f.substring(st.length());
+            boolean sub = !ua.ft8ua.core.App.subDir(name).isEmpty();
+            return new String[]{dirOf(name), f, sub ? st + " (%)" + ex : f, sub ? st + "_k%" + ex : f};
+        }
         /** «Завантаження/FT8UA/<name>» (name може мати одну підтеку: «UT3UTX/ft8ua_log.adi»); той самий файл перезаписується (автокопія журналу). */
         public String save(String name, byte[] data) {
             try {
                 android.content.ContentResolver cr = getContentResolver();
                 android.net.Uri col = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-                cr.delete(col, android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=?", new String[]{fileOf(name), dirOf(name)});
-                android.content.ContentValues v = new android.content.ContentValues();
-                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileOf(name));
-                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, dirOf(name));
-                android.net.Uri u = cr.insert(col, v);
-                if (u == null) return null;
-                if (!writeUri(cr, u, data)) return null; // потік закрито, порожній запис прибрано
-                return "Завантаження/FT8UA/" + name;
+                cr.delete(col, OWN, own(name));
+                String f = fileOf(name), st = f.replaceAll("\\.[^.]*$", ""), ex = f.substring(st.length());
+                for (int k = 1; k <= 9; k++) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, k == 1 ? f : st + "_k" + k + ex); // усі «(1)…(31)» зайняті чужими — інше ім'я (24.11)
+                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, dirOf(name));
+                    android.net.Uri u = null;
+                    try { u = cr.insert(col, v); } catch (IllegalStateException e) { if (k == 9) throw e; }
+                    if (u == null) continue;
+                    if (!writeUri(cr, u, data)) return null; // потік закрито, порожній запис прибрано
+                    return "Завантаження/FT8UA/" + name;
+                }
+                return null;
             } catch (Throwable e) { android.util.Log.e("FT8UA2", "save", e); return null; }
         }
         /** Підтека з імені «ПІДТЕКА/файл» (лише літери, цифри, «-», «_»), інакше — сама «Download/FT8UA/». */
@@ -602,10 +614,12 @@ public final class Ft8Service extends Service {
                 if ("0".equals(app.setting("phone_alerts", "1"))) return; // одна опція «Сповіщення, коли мене кличуть» (ядро теж не кличе called() без неї)
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                nm.createNotificationChannel(new NotificationChannel("call", en() ? "You are being called" : "Вас кличуть", NotificationManager.IMPORTANCE_HIGH));
+                boolean open = MainActivity.shown; // 24.11: екран відкрито — звук і значок без спливаючого вікна (воно закривало TX і АВТО)
+                nm.createNotificationChannel(open ? new NotificationChannel("call_open", en() ? "You are being called (app open)" : "Вас кличуть (програма відкрита)", NotificationManager.IMPORTANCE_DEFAULT)
+                        : new NotificationChannel("call", en() ? "You are being called" : "Вас кличуть", NotificationManager.IMPORTANCE_HIGH));
                 Intent li = new Intent(Ft8Service.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 android.app.PendingIntent pi = android.app.PendingIntent.getActivity(Ft8Service.this, 0, li, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
-                Notification n = new Notification.Builder(Ft8Service.this, "call").setSmallIcon(statIcon(android.R.drawable.stat_notify_chat))
+                Notification n = new Notification.Builder(Ft8Service.this, open ? "call_open" : "call").setSmallIcon(statIcon(android.R.drawable.stat_notify_chat))
                         .setContentTitle(from + (en() ? " is calling you (" + snr + " dB)" : " викликає вас (" + snr + " дБ)")).setContentText(text).setAutoCancel(true)
                         .setCategory(Notification.CATEGORY_MESSAGE).setContentIntent(pi).build();
                 nm.notify(0x5A00 + (from.hashCode() & 0xFF), n);
@@ -620,7 +634,7 @@ public final class Ft8Service extends Service {
                 Intent li = new Intent(Ft8Service.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 android.app.PendingIntent pi = android.app.PendingIntent.getActivity(Ft8Service.this, 0, li, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
                 nm.notify(0x5C00, new Notification.Builder(Ft8Service.this, "call").setSmallIcon(statIcon(android.R.drawable.ic_media_pause))
-                        .setContentTitle("FT8UA").setContentText(msg).setAutoCancel(true).setContentIntent(pi).build());
+                        .setContentTitle("FT8UA").setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg)).setAutoCancel(true).setContentIntent(pi).build());
             } catch (Throwable e) { android.util.Log.e("FT8UA2", "info", e); }
         }
         public Boolean rigConnected() { String p = app.setting("desk.port", ""); return cat != null && !(p.startsWith("USB:") && usb.lost) && !(p.startsWith("BT:") && bt.lost); }
@@ -648,12 +662,24 @@ public final class Ft8Service extends Service {
             return l;
         }
         public List<String> serialPorts() { List<String> l = new ArrayList<String>(UsbSerial.ports(Ft8Service.this)); l.addAll(bt.bonded(Ft8Service.this)); return l; }
-        public String rigStatus() { return cat != null ? app.setting("desk.rig", "") + ", " + app.setting("desk.port", "") : !usb.error.isEmpty() ? usb.error : bt.error.isEmpty() ? "не підключено (VOX)" : bt.error; }
+        public String rigStatus() { return cat != null ? app.setting("desk.rig", "") + ", " + app.setting("desk.port", "") : !usb.error.isEmpty() ? usb.error : bt.error.isEmpty() ? ("VOX".equals(app.setting("desk.ptt", "VOX")) ? "не підключено (VOX)" : "порт не вибрано") : bt.error; }
         public String soundStatus() {
             AudioIn ai = audioIn;
             if (ai == null) return soundErr.isEmpty() ? "запис не відкрито" : soundErr;
             double d = ai.drift();
-            return "запис " + inRate + " Гц" + (d != 1.0 ? String.format(Locale.ROOT, ", поправка %.4f", d) : "") + "; передача " + outRate + " Гц";
+            String il = ""; try { AudioDeviceInfo rd = rec != null ? rec.getRoutedDevice() : null; if (rd != null) il = label(rd) + ", "; } catch (Throwable ignored) { } // 22.11: який вхід реально пишеться — у звіт
+            return il + "запис " + inRate + " Гц" + (d != 1.0 ? String.format(Locale.ROOT, ", поправка %.4f", d) : "") + "; передача " + outRate + " Гц";
+        }
+        public String inputKind() { // 22.11: лише вбудований мікрофон серед входів — трансивер не підключено
+            try {
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return "denied";
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                    int t = d.getType();
+                    if (t != AudioDeviceInfo.TYPE_BUILTIN_MIC && t != AudioDeviceInfo.TYPE_TELEPHONY && t != AudioDeviceInfo.TYPE_FM_TUNER && t != AudioDeviceInfo.TYPE_REMOTE_SUBMIX) return "";
+                }
+                return "mic";
+            } catch (Throwable e) { return ""; }
         }
         public String reopenRig() { openRig(); String p = app.setting("desk.port", ""); return cat == null && p.startsWith("BT:") ? bt.error : cat == null && p.startsWith("USB:") ? usb.error : ""; }
         public void quit() {

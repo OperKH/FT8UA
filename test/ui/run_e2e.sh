@@ -5,7 +5,7 @@ curl() { command curl -H "X-FT8UA-Key: ${FT8UA_KEY:-}" "$@"; } # 21.11 (2а): з
 pkill -f "data $V/uitest/e2e" 2>/dev/null; sleep 1
 rm -rf $V/uitest/e2e; mkdir -p $V/uitest/e2e $V/ref20/e2e
 
-quiet_wav $D/quiet.wav
+D=$V/uitest/e2e; quiet_wav $D/quiet.wav
 $J/java -Duser.home=$D -Dft8ua.psk=http://127.0.0.1:9/query -Dstdout.encoding=UTF-8 -cp $V/cls_ui:$V/dcls_ui:$V/lib/sqlite-jdbc-3.54.1.0.jar:$V/lib/jSerialComm-2.11.4.jar:$V/lib/avaje-webview-0.10.jar ua.ft8ua.desk.DeskMain --wav $D/quiet.wav --headless --nosync --data $V/uitest/e2e --http 7071 --seconds 900 > $V/uitest/e2e.log 2>&1 &
 SP=$!
 for i in $(seq 1 30); do curl -s localhost:7071/api/state >/dev/null && break; sleep 0.5; done

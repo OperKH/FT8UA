@@ -7,7 +7,7 @@ import java.awt.TrayIcon;
 
 /**
  * Значок FT8UA у треї (Windows — область сповіщень; Linux — індикатори GNOME/KDE).
- * Хрестик вікна лише ховає програму сюди; вимкнути — «Вимкнути FT8UA» тут або в меню програми.
+ * 23.11 (тестер: «не зміг вимкнути»): хрестик вимикає програму; лише коли ввімкнено передачу чи автопілот — питає, і «Ні» ховає сюди.
  */
 final class Tray {
     private Tray() { }
@@ -17,6 +17,10 @@ final class Tray {
     private static MenuItem openItem, offItem;
     /** Мова інтерфейсу англійська (налаштування «lang» = 1); null — українська. */
     static volatile java.util.function.BooleanSupplier en;
+
+    /** Передача чи автопілот увімкнені — хрестик спершу питає. */
+    static volatile java.util.function.BooleanSupplier busy;
+    static boolean busy() { java.util.function.BooleanSupplier b = busy; try { return b != null && b.getAsBoolean(); } catch (Throwable x) { return false; } }
 
     static boolean en() { java.util.function.BooleanSupplier e = en; try { return e != null && e.getAsBoolean(); } catch (Throwable x) { return false; } }
 

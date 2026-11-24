@@ -15,8 +15,8 @@ URL=https://github.com/uaro-radio/FT8UA.git
 NAME="UT3UTX"; MAIL="UT3UTX-73@users.noreply.github.com"   # не особиста пошта
 
 # Не публікується: внутрішні плани, звіти, стан, журнал правок, правила для ШІ, робочі процеси Claude.
-EXCL=(AGENTS.md CLAUDE.md .claude docs/review docs/plan docs/spec docs/vypusky docs/stan.md docs/pravky.md
-      docs/baza_znan.md docs/claude_povnyi.md docs/rozghortannia-relay.md docs/dovidka.md
+EXCL=(tools/tg_doba.js tools/tg_016.js tools/zbir_logiv.sh AGENTS.md CLAUDE.md .claude docs/review docs/plan docs/spec docs/vypusky docs/stan.md docs/pravky.md
+      docs/baza_znan.md docs/pobazhannia docs/claude_povnyi.md docs/rozghortannia-relay.md docs/dovidka.md
       .github/workflows/claude.yml .github/workflows/code-review.yml .github/workflows/check-translation.yml
       .github/workflows/decoder-compare.yml)
 

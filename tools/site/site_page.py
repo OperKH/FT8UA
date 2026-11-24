@@ -186,6 +186,17 @@ def main(a):
                               '<code>sudo usermod -aG dialout $USER</code> і перезайти.',
                               'Запуск: <code>./FT8UA/ft8ua.sh</code>. Ярлик у меню — див. FT8UA/README.txt.']))
 
+    for arch, name in (('arm64', 'Apple Silicon'), ('x64', 'Intel')):  # 24.11: тестова збірка, без підпису Apple
+        t = 'FT8UA-%s-macos-%s.dmg' % (ver, arch)
+        if t in files:
+            sha, size = files[t]
+            cards.append(card('macOS · ' + name, 'Тестова збірка, без підпису Apple. Звук, CAT і PTT на справжньому Mac не перевірено.', '/download/files/' + t, t, size, sha(),
+                              'Завантажити DMG', [
+                                  'Перетягніть FT8UA у «Програми».',
+                                  'Перший запуск macOS заблокує: Системні параметри → Конфіденційність і безпека → «Все одно відкрити».',
+                                  'Дозвольте доступ до мікрофона — інакше звуку з трансивера немає.',
+                                  'Автооновлення немає: нова версія — новий DMG. Хрестик вимикає програму без запитання, навіть під час передачі.']))
+
     tpl = open(os.path.join(HERE, 'download.html'), encoding='utf-8').read()
     shell, rest = tpl.split('<!--СТОРІНКА:index-->')
     body_index, body_test = rest.split('<!--СТОРІНКА:testeram-->')

@@ -43,6 +43,10 @@ public final class Lamp {
         return voxModeV;
     }
 
+    /** 24.11 (тестер): керування CAT/RTS/DTR вибрано, а порт — ні: трансивер на передачу не перейде. */
+    boolean noPort() { return app.pf instanceof App.Devices && !app.dev.active() && !voxMode() && app.setting("desk.port", "").isEmpty(); }
+    static final String NO_PORT = "Порт трансивера не вибрано (Опції → Трансивер → Порт) — на передачу він не перейде";
+
     /** Частоту трансивера підтверджено для поточного діапазону (або програма керує ним сама). */
     boolean voxOk() {
         if (app.dev.active()) return true;
@@ -113,12 +117,16 @@ public final class Lamp {
             if (lv == 0) { if (lowFrom == 0) lowFrom = now; } else lowFrom = 0;
             if (lv == 0 && now - lowFrom < 20000) lv = 1;
             quietAudio = lv == 0;
+            String ik = "";
+            try { if (!app.dev.active() && app.pf instanceof App.Devices) ik = ((App.Devices) app.pf).inputKind(); } catch (Throwable ignored) { } // збій оболонки — лампа без цього рядка
+            if ("denied".equals(ik)) r.add(new Chk(2, "Вхід звуку", "немає дозволу на мікрофон — Налаштування Android → Програми → FT8UA → Дозволи → Мікрофон", "Немає дозволу на мікрофон")); // 24.11: без нього немає й звуку USB
             if (app.dev.active()) r.add(new Chk(0, "Звук з трансивера", "тестовий ефір", ""));
             else if (app.audioLost) r.add(new Chk(2, "Звук з трансивера", "пропав — передачу зупинено (USB, ферити)", "Звук пропав"));
             else if (la == 0 || now - la > 45000) r.add(new Chk(2, "Звук з трансивера", "немає", "Немає звуку"));
             else if (lv == 0) r.add(new Chk(1, "Звук з трансивера", "тихо, " + dbs, "Тихий звук"));
             else if (lv == 2) r.add(new Chk(1, "Звук з трансивера", "перевантаження", "Перевантаження"));
             else r.add(new Chk(0, "Звук з трансивера", dbs, ""));
+            if ("mic".equals(ik)) r.add(new Chk(1, "Вхід звуку", "мікрофон телефона — трансивер не підключено: кабель-гарнітура (VOX) або USB-звукова карта через OTG", "Звук з мікрофона")); // 22.11: 4 з 7 телефонів тестерів слухали кімнату
         }
         long silentMs = 0;
         if (rx) {
@@ -131,7 +139,7 @@ public final class Lamp {
             if (sound && silentMs > 120000 && quietAudio)
                 r.add(new Chk(2, "Станції в ефірі", "тиша і жодної станції " + min + " хв — перевірте кабель, гучність і чи ввімкнено трансивер", "Немає сигналу"));
             else if (sound && silentMs > 120000)
-                r.add(new Chk(1, "Станції в ефірі", "жодної станції " + min + " хв — перевірте антену, діапазон і рівень звуку", "Нікого не чути"));
+                r.add(new Chk(1, "Станції в ефірі", "жодної станції " + min + " хв — перевірте антену, діапазон, режим USB (не LSB), рівень звуку і чи звук іде від трансивера, а не з мікрофона" + (app.pf instanceof App.DeskScreen ? " (Опції → Звук → вхід)" : ""), "Нікого не чути"));
             else if (sound) r.add(new Chk(0, "Станції в ефірі", app.lastHeardAt > quietFrom ? "чути" : "слухаю…", ""));
         } else quietFrom = 0;
         float dt = app.clockDt;
@@ -151,6 +159,9 @@ public final class Lamp {
         else {
             Boolean on = h == null ? null : h.rigConnected();
             if (app.catLost) r.add(new Chk(2, "Керування", "CAT втрачено — перепідключаю (КСХ, кабель, ферити)", "CAT втрачено"));
+            else if (on != null && on && app.guards.catSilent()) r.add(new Chk(1, "Керування", "CAT: трансивер не відповідає — перевірте порт, швидкість (бод) і налаштування CAT у меню трансивера" + (ua.ft8ua.core.cat.Rigs.rtsHandshake(ua.ft8ua.core.cat.Rigs.byName(app.setting("desk.rig", ""))) && !"1".equals(app.setting("desk.rts", "0")) && !"RTS".equals(app.setting("desk.ptt", "")) ? " (CAT RTS вимкнути або в Опціях → Трансивер «Тримати RTS»)" : ""), "CAT не відповідає"));
+            else if (on != null && on && "CAT".equals(app.setting("desk.ptt", "")) && app.setting("desk.rig", "").isEmpty()) r.add(new Chk(1, "Керування", "CAT: модель трансивера не вибрано (Опції → Трансивер)", "Виберіть модель трансивера")); // 24.11 (тестер)
+            else if (on != null && !on && noPort()) r.add(new Chk(2, "Керування", "порт не вибрано (Опції → Трансивер → Порт)", "Виберіть порт трансивера"));
             else if (on != null) r.add(on ? new Chk(0, "Керування", "CAT", "") : new Chk(2, "Керування", "CAT не підключено", "CAT не підключено"));
         }
         { String hw = app.heardWeak.text(); if (!hw.isEmpty()) r.add(new Chk(0, "Як тебе чують", hw, "")); } // A3: лише підказка, колір лампи не змінює

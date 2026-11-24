@@ -32,6 +32,21 @@ public final class DeskMain {
     static String[] ARGS = new String[0];
     public static void main(String[] a) throws Exception { ARGS = a; safeTmp(); new DeskMain().run(a); }
 
+    /** Тема системи: "1" — світла («Поле»), "0" — темна; null — не вдалося визначити (лишається типова). */
+    static String systemTheme() {
+        try {
+            if (WinLook.MAC) return MacApp.theme();
+            String[] cmd = WinLook.WIN ? new String[]{"reg", "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme"}
+                    : new String[]{"gsettings", "get", "org.gnome.desktop.interface", "color-scheme"};
+            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            if (!p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); return null; } // спершу чекаємо: читання завислої команди тримало б запуск (вивід — кілька рядків)
+            if (p.exitValue() != 0) return null;
+            String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            if (WinLook.WIN) return out.contains("0x1") ? "1" : out.contains("0x0") ? "0" : null;
+            return out.contains("dark") ? "0" : out.contains("default") || out.contains("light") ? "1" : null;
+        } catch (Throwable e) { return null; }
+    }
+
     /**
      * Windows: System.load не відкриває DLL зі шляху, якого немає в кодовій сторінці системи (кирилиця в імені користувача
      * при англійській мові системи) — sqlite-jdbc падав «No native library found». Тоді тимчасова тека — своя підтека Windows\Temp (В15).
@@ -63,6 +78,8 @@ public final class DeskMain {
             cmd.add(jw.getPath());
             cmd.add("-cp"); cmd.add(System.getProperty("java.class.path"));
             cmd.add(DeskMain.class.getName());
+            File mac = WinLook.MAC ? MacApp.bundle() : null; // у пакеті macOS немає bin/java
+            if (mac != null) { cmd.clear(); cmd.add("open"); cmd.add("-n"); cmd.add(mac.getPath()); cmd.add("--args"); }
             for (int i = 0; i < ARGS.length; i++) { if (ARGS[i].equals("--replace-jar")) { i++; continue; } if (!ARGS[i].equals("--wait")) cmd.add(ARGS[i]); }
             cmd.add("--wait"); // нова копія чекає, поки ця звільнить замок (Window.first)
             new ProcessBuilder(cmd).directory(new File(System.getProperty("user.dir"))).start();
@@ -83,6 +100,7 @@ public final class DeskMain {
      * setup.exe (/S, з запитом UAC), а не заміною jar. Інакше (zip, Linux) — null: оновлення jar, як раніше.
      */
     static String updatePlat() {
+        if (WinLook.MAC && MacApp.bundle() != null) return ""; // 24.11: заміна jar усередині .app ламає підпис, bin/java немає — лише новий .dmg
         File cur = ownJar();
         if (cur == null || !System.getProperty("os.name", "").toLowerCase().contains("win")) return null;
         return new File(cur.getParentFile(), "uninstall.exe").isFile() ? "win" : null;
@@ -214,6 +232,8 @@ public final class DeskMain {
         JdbcDb db = new JdbcDb(new File(dir, "ft8ua2.db").getPath());
         app = new App(db, platform(), Cycle.SYSTEM);
         final App a0 = app;
+        if ("?".equals(app.setting("theme", "?")) && app.setting("callsign", "").isEmpty()) { String th = systemTheme(); if (th != null) app.set("theme", th); } // 23.11 (тестер: «не подобається чорний»): нова установка — тема системи; у кого вже працює — без змін
+        Tray.busy = () -> a0.qso.activated() || a0.qso.autopilot || a0.station.transmitting();
         Tray.en = () -> "1".equals(a0.setting("lang", "0")); // меню й підказка трею — мовою інтерфейсу
         for (String k : new String[]{"in", "out", "port", "rig", "ptt"}) if (opt.containsKey(k)) app.set("desk." + k, opt.get(k));
         openRig();
@@ -278,11 +298,8 @@ public final class DeskMain {
             d.mkdirs();
             File f = new File(d, name);
             java.nio.file.Files.write(f.toPath(), data);
-            try {
-                if (System.getProperty("os.name", "").toLowerCase().contains("win"))
-                    new ProcessBuilder("explorer.exe", "/select," + f.getAbsolutePath()).start();
-            } catch (Throwable ignored) { } // показати файл у провіднику — зручність; файл уже збережено
-            try { java.awt.Desktop.getDesktop().browse(new java.net.URI("https://t.me/UT3UTX")); } catch (Throwable ignored) { } // без браузера — файл лишається в теці zvity
+            WinLook.reveal(f); // показати файл у провіднику/Finder — зручність
+            Window.browse("https://t.me/UT3UTX"); // без браузера — файл лишається в теці zvity
             return "Звіт збережено: " + f.getAbsolutePath() + ". Перетягніть файл у чат UT3UTX у Telegram";
         } catch (Throwable e) {
             return "Не вдалося зберегти звіт: " + e.getMessage();
@@ -291,12 +308,7 @@ public final class DeskMain {
 
     final class DeskPlatform implements App.DeskScreen, App.Platform, App.Devices, App.Sharer, ua.ft8ua.core.Lamp.Health, App.Files, App.Images, App.Mailer, App.Dirs, App.Lan, App.Install, App.Browser {
         public boolean browse(String url) {
-            try { java.awt.Desktop.getDesktop().browse(new java.net.URI(url)); return true; } catch (Throwable e) { System.out.println("Браузер: " + e); }
-            try { // без java.awt.Desktop (Linux без GNOME тощо)
-                boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
-                new ProcessBuilder(win ? new String[] { "rundll32", "url.dll,FileProtocolHandler", url } : new String[] { "xdg-open", url }).start();
-                return true;
-            } catch (Throwable e) { System.out.println("Браузер: " + e); return false; }
+            return Window.browse(url); // macOS — без java.awt
         }
         public void lan(boolean on) {
             try { int p = server.port(); server.stop(); LocalServer s = new LocalServer(p, app); s.spoolDir = server.spoolDir; s.start(!on); server = s; app.localPort = s.port(); }
@@ -336,10 +348,10 @@ public final class DeskMain {
                 File f = new File(d, fileName);
                 java.nio.file.Files.write(f.toPath(), jpeg);
                 String u = "mailto:" + to + "?subject=" + enc(subject) + "&body=" + enc(body);
-                try { java.awt.Desktop.getDesktop().mail(new java.net.URI(u)); } catch (Throwable e) {
-                    if (System.getProperty("os.name", "").toLowerCase().contains("win")) new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", u).start();
-                }
-                try { if (System.getProperty("os.name", "").toLowerCase().contains("win")) new ProcessBuilder("explorer.exe", "/select," + f.getAbsolutePath()).start(); } catch (Throwable ignored) { } // зручність; файл уже збережено
+                boolean sent = false;
+                if (!WinLook.MAC) try { java.awt.Desktop.getDesktop().mail(new java.net.URI(u)); sent = true; } catch (Throwable e) { } // немає поштової програми для AWT — запасний шлях нижче
+                if (!sent && (WinLook.WIN || WinLook.MAC)) WinLook.openUrl(u);
+                WinLook.reveal(f); // зручність; файл уже збережено
                 return "Лист для " + to + " відкрито. Додайте картку " + f.getName() + " із «Зображення\\FT8UA» вкладенням";
             } catch (Throwable e) { return null; }
         }
@@ -350,9 +362,7 @@ public final class DeskMain {
                 d.mkdirs();
                 File f = new File(d, name);
                 java.nio.file.Files.write(f.toPath(), png);
-                if (share) try {
-                    if (System.getProperty("os.name", "").toLowerCase().contains("win")) new ProcessBuilder("explorer.exe", "/select," + f.getAbsolutePath()).start();
-                } catch (Throwable ignored) { } // зручність; файл уже збережено
+                if (share) WinLook.reveal(f); // зручність; файл уже збережено
                 return share ? "Збережено: " + f.getAbsolutePath() + " — перетягніть файл у чат" : "Збережено в Зображення → FT8UA";
             } catch (Throwable e) { return "Не вдалося зберегти: " + e.getMessage(); }
         }
@@ -372,7 +382,7 @@ public final class DeskMain {
         public List<String> soundDevices(boolean in) { return DeskSound.devices(in); }
         public List<String> serialPorts() { return DeskSerial.ports(); }
         public String rigStatus() {
-            if (cat == null) return serial.error.isEmpty() ? "не підключено (VOX)" : serial.error;
+            if (cat == null) return !serial.error.isEmpty() ? serial.error : "VOX".equals(app.setting("desk.ptt", "VOX")) ? "не підключено (VOX)" : "порт не вибрано";
             return app.setting("desk.rig", "") + ", " + app.setting("desk.port", "").split(" — ")[0] + ", PTT " + app.setting("desk.ptt", "VOX");
         }
         public String soundStatus() {
@@ -406,6 +416,7 @@ public final class DeskMain {
         Cat c = new Cat(rig == null ? Cat.ICOM : rig.set, app.rigCiv(rig), mode, serial);
         if (serial.open(port, app.rigBaud(rig), c)) {
             c.ptt(false); // після обриву: спершу зняти передачу
+            if ("1".equals(app.setting("desk.rts", "0")) && Rigs.rtsHandshake(rig) && mode != Cat.PTT_RTS) serial.setRts(true); // 22.11: Yaesu з CAT RTS — інакше мовчить
             cat = c;
             c.setFreq(app.qso.band);
             c.setUsbMode();

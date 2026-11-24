@@ -2,7 +2,8 @@
 /* ---- звуки (1.0 веб: ті самі 5 наборів) — на телефоні не звучать, як 1.0 */
 var AC = null,
   lastCs = -1,
-  lastQs = -1;
+  lastQs = -1,
+  lastQl = -1;
 function ac() {
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state == 'suspended') AC.resume();
@@ -88,11 +89,12 @@ function alerts(s) {
     lastCs = s.cs;
   }
   if (s.qs != null) {
+    if (lastQl >= 0 && s.ql > lastQl && s.wb && !window.ua2) {
+      playSnd(s.snd, 1);
+      toast('QSO записано в журнал');
+    }
+    if (s.ql != null) lastQl = s.ql;
     if (lastQs >= 0 && s.qs > lastQs) {
-      if (s.wb && !window.ua2) {
-        playSnd(s.snd, 1);
-        toast('QSO записано в журнал');
-      }
       if (cur == 'map' && MAP.data) loadMapData();
     }
     lastQs = s.qs;
@@ -302,7 +304,7 @@ function cycSync() {
     if (!S || !S.utc || !S.slot) return;
     var off = S.utc - (S._at || Date.now()),
       c = cycSync;
-    if (c.slot === S.slot && Math.abs(off - c.off) < 250) return;
+    if (c.slot === S.slot && (Math.abs(off - c.off) < 250 || S._rtt > 1500)) return; // Н5: повільна відповідь (сайт) — оцінка неточна, лишаємо попередню
     c.slot = S.slot;
     c.off = off;
     var ph = (((Date.now() + off) % S.slot) + S.slot) % S.slot;
@@ -320,12 +322,28 @@ var lgShown = 0;
 var noteSeen = -1,
   PLB = 0,
   THP = null;
+/* людина торкалась екрана — для «Вимикати, якщо нікого не чути» */
+var TOUCH = 0;
+['pointerdown', 'keydown', 'wheel'].forEach(function (e) {
+  window.addEventListener(
+    e,
+    function () {
+      TOUCH = 1;
+    },
+    { passive: true, capture: true }
+  );
+});
 function poll() {
   if (PLB && Date.now() - PLB < 3000) return;
   PLB = Date.now();
-  api('api/state', function (s) {
+  var t0 = PLB;
+  var tu = TOUCH;
+  TOUCH = 0;
+  api('api/state' + (tu ? '?u=1' : ''), function (s) {
     PLB = 0;
-    s._at = Date.now();
+    var t1 = Date.now();
+    s._rtt = t1 - t0;
+    s._at = Math.round((t0 + t1) / 2); // Н5 (23.11): час ядра — на середину запиту, а не на прихід відповіді (через сайт затримка до секунд)
     if (s.utc !== LV.utc) {
       LV.utc = s.utc;
       LV.utcAt = Date.now();

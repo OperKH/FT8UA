@@ -38,6 +38,16 @@ public final class PskReporter {
     private PskReporter() {
     }
 
+    // 24.11 (тестер): на порожньому вході шум раз на кілька годин дає «позивний» на −22 дБ — слабкий спот лише з другого разу за 15 хв.
+    static final int WEAK_SNR = -18;
+    private static final Map<String, Long> weakSeen = new HashMap<String, Long>();
+
+    static boolean heardTwice(String key, long slotMs) {
+        if (weakSeen.size() > 5000) weakSeen.clear();
+        Long p = weakSeen.put(key, slotMs);
+        return p != null && p != slotMs && slotMs - p <= 15 * 60000L;
+    }
+
     static boolean validCall(String c) {
         if (c == null) return false;
         c = c.trim();
@@ -82,6 +92,7 @@ public final class PskReporter {
                     String call = m.from == null ? null : m.from.trim().toUpperCase();
                     if (!validCall(call) || call.equalsIgnoreCase(me)) continue;
                     if (m.text.contains("<" + call + ">")) continue; // хеш (В3: Rx знімає дужки) — як раніше, не спотимо
+                    if ((m.weak || m.snr <= WEAK_SNR) && !heardTwice(call + "|" + (m.band / 100000), slotMs > 0 ? slotMs : now)) continue;
                     long freq = m.band + Math.round(m.freqHz);
                     String key = call + "|" + (m.band / 100000);
                     Long last = lastSeen.get(key);

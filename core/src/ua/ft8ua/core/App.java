@@ -35,8 +35,8 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
         void setVolume(float v);
         /** Підключений трансивер (CAT) або null — для «Тест CAT» і «PTT». */
         default ua.ft8ua.core.cat.Cat cat() { return null; }
-        /** Поточний запис (для «Корекції частоти дискретизації»). */
-        default AudioIn audioIn() { return null; }
+        default AudioIn audioIn() { return null; } // поточний запис (для «Корекції частоти дискретизації»)
+        default String inputKind() { return ""; } // 22.11: "mic" — до телефона нічого не підключено (запис з вбудованого мікрофона)
         /** Повністю вимкнути програму (кнопка «Вимкнути FT8UA»). */
         default void quit() { }
         /** Перезапустити програму (після відновлення налаштувань); false — не вміє. */
@@ -64,13 +64,13 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
     public final Contest contest = new Contest(this);
 
     // ---- лічильники для інтерфейсу (сигнали «вас кличуть», «QSO записано»)
-    volatile int callSeq = 0, qsoSeq = 0;
+    volatile int callSeq = 0, qsoSeq = 0, logSeq = 0; /** Людина користується програмою (екран, запуск) — автовимкнення відкласти. */ public void touched() { lastCmdAt = System.currentTimeMillis(); }
     volatile String lastCaller = "";
     volatile long lastDecodeAt = 0;
     volatile boolean decoding = false;
     volatile long decMs = -1;
     volatile float inputDb = Float.NaN, inputPeak = 0f;
-    volatile long lastAudioAt, lastHeardAt, voxRemindAt;
+    volatile long lastAudioAt, lastHeardAt, voxRemindAt, lastCmdAt;
     volatile int lastDecCount;
     /** Медіана Δt останнього циклу і скільки циклів поспіль |Δt| > 1,5 с (лампа «Точний час»). */
     volatile float clockDt;
@@ -233,7 +233,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
     void useCty(Cty c) { cty = c; block = null; worked.refresh(true); }
 
     private volatile Block block;
-    /** Приховані континенти (побажання тестера US5ERQ 10.11, як фільтр JTDX): не показуються в «Ефірі», автопілот їх не кличе; розшифровуються, ідуть на PSK Reporter і в «Виклик» як завжди. */
+    /** Приховані континенти (побажання тестер 10.11, як фільтр JTDX): не показуються в «Ефірі», автопілот їх не кличе; розшифровуються, ідуть на PSK Reporter і в «Виклик» як завжди. */
     java.util.Set<String> hiddenCont() {
         java.util.Set<String> s = new java.util.HashSet<String>();
         for (String x : setting("filter.cont", "").toUpperCase(Locale.ROOT).split("[ ,]+")) if (x.matches("EU|AS|AF|NA|SA|OC|AN")) s.add(x);
@@ -360,7 +360,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
             lastRow = now - lastRow > 1000 ? now : lastRow + Waterfall.MS_PER_ROW;
             wf.row(now);
         }
-        if (now - lastQrzTick >= 1000) { lastQrzTick = now; try { guards.apLimits(); } catch (Throwable ignored) { } try { guards.meterTick(); } catch (Throwable ignored) { } try { guards.catGuard(); } catch (Throwable ignored) { } try { guards.audioGuard(); } catch (Throwable ignored) { } try { guards.txLimit(); } catch (Throwable ignored) { } try { voxCheck.tick(); } catch (Throwable ignored) { } if (lgAt > 0 && System.currentTimeMillis() > lgAt) { lgAt = 0; Bg.start(new Runnable() { public void run() { try { logGuard.check(); } catch (Throwable ignored) { } } }, "ft8ua-logguard"); } try { qrz.tick(System.currentTimeMillis()); } catch (Throwable ignored) { } if (++remoteTick % 5 == 0) try { remote.apply(); } catch (Throwable ignored) { } try { TestLog.tick(this, System.currentTimeMillis()); } catch (Throwable ignored) { } if (remoteTick == 3) { CrashBox.onStart(this); CtyUpdate.start(this); CacheClean.auto(this); updater.autoStart(); } if (station.transmitting()) lastTxSeen = now; if (remoteTick % 60 == 7 && now - lastTxSeen < 30 * 60000L && !dev.active()) try { pskHeard.refresh(); } catch (Throwable ignored) { } // «Приймав N тому» свіже, поки працюємо на передачу (PSK сам не частіше 5 хв)
+        if (now - lastQrzTick >= 1000) { lastQrzTick = now; try { guards.apLimits(); } catch (Throwable ignored) { } try { guards.meterTick(); } catch (Throwable ignored) { } try { guards.catGuard(); } catch (Throwable ignored) { } try { guards.audioGuard(); } catch (Throwable ignored) { } try { guards.txLimit(); } catch (Throwable ignored) { } try { txf.tick(); } catch (Throwable ignored) { } try { guards.catProbe(); } catch (Throwable ignored) { } try { guards.idleOff(); } catch (Throwable ignored) { } try { voxCheck.tick(); } catch (Throwable ignored) { } if (lgAt > 0 && System.currentTimeMillis() > lgAt) { lgAt = 0; Bg.start(new Runnable() { public void run() { try { logGuard.check(); } catch (Throwable ignored) { } } }, "ft8ua-logguard"); } try { qrz.tick(System.currentTimeMillis()); } catch (Throwable ignored) { } if (++remoteTick % 5 == 0) try { remote.apply(); } catch (Throwable ignored) { } try { TestLog.tick(this, System.currentTimeMillis()); } catch (Throwable ignored) { } if (remoteTick == 3) { CrashBox.onStart(this); CtyUpdate.start(this); CacheClean.auto(this); updater.autoStart(); } if (station.transmitting()) lastTxSeen = now; if (remoteTick % 60 == 7 && now - lastTxSeen < 30 * 60000L && !dev.active()) try { pskHeard.refresh(); } catch (Throwable ignored) { } // «Приймав N тому» свіже, поки працюємо на передачу (PSK сам не частіше 5 хв)
             if (System.currentTimeMillis() >= ntpNext && !station.transmitting()) { ntpNext = System.currentTimeMillis() + 30 * 60 * 1000L; if (!"0".equals(setting("ntp_auto", "1"))) { Bg.start(new Runnable() { public void run() { String m = syncTime(); if (m.startsWith("Не вдалося")) ntpNext = System.currentTimeMillis() + 5 * 60 * 1000L; } }, "ft8ua-sntp-auto"); } }
             if (pf instanceof Gps && System.currentTimeMillis() >= gpsNext) { gpsNext = System.currentTimeMillis() + 30 * 60 * 1000L; if (!"0".equals(setting("gps_time_auto", "1")) && System.currentTimeMillis() - (long) num(setting("ntp_at", "0"), 0) > 2 * 3600 * 1000L) clk.gpsSync(true); /* GPS — лише коли інтернет-часу давно немає (точніший) */ } }
     }
@@ -380,7 +380,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
     /** Швидкість порту: задана вручну (desk.baud) або типова для моделі. */
     public int rigBaud(ua.ft8ua.core.cat.Rigs.Rig r) {
         int b = (int) num(setting("desk.baud", "0"), 0);
-        if (b > 0) return b;
+        if (ua.ft8ua.core.cat.Rigs.baudOk(b)) return b; // 24.11: 9800, 34800 (одруки) — типова для моделі
         return r == null || r.baud == 0 ? 9600 : r.baud;
     }
 
@@ -469,7 +469,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
 
     Heard find(String key) {
         if (key == null) return null;
-        synchronized (heard) { for (int i = heard.size() - 1; i >= 0; i--) if (heard.get(i).key().equals(key)) return heard.get(i); }
+        for (List<Heard> l : java.util.Arrays.asList(heard, mine)) synchronized (l) { for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).key().equals(key)) return l.get(i); } // Н1: і «Виклик» (свої TX, старші)
         return null;
     }
 

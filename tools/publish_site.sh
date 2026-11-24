@@ -65,7 +65,7 @@ V=$(sed -n 1p "$R/VERSION"); CODE=$(sed -n 2p "$R/VERSION")
 [[ "$V" =~ ^[0-9A-Za-z.-]+$ && "$CODE" =~ ^[0-9]+$ ]] || { echo "✗ VERSION: «$V» «$CODE»"; exit 1; }
 f() { [ -f "$SRC/FT8UA-$V$1" ] && echo "FT8UA-$V$1" || true; }
 # Windows: setup.exe (автооновлення) + zip лише з установником для сторінки (автор 18.11); переносний zip з FT8UA.cmd не публікуємо
-APK=$(f .apk); EXE=$(f -setup.exe); ZIP=$(f -windows-setup.zip); TGZ=$(f -linux-x64.tar.gz)
+APK=$(f .apk); EXE=$(f -setup.exe); ZIP=$(f -windows-setup.zip); TGZ=$(f -linux-x64.tar.gz); DMG="$(f -macos-arm64.dmg) $(f -macos-x64.dmg)" # macOS — необов'язково, без автооновлення
 [ -n "$APK$EXE$ZIP$TGZ" ] || { echo "✗ у $SRC немає файлів FT8UA-$V*"; exit 1; }
 # В17: latest.txt (Updates) і /download/files пишуться заново — без повного набору зникли б інші платформи (сторінка й автооновлення).
 # Окрема версія для однієї платформи потребує версії на платформу в latest.txt (ретранслятор) — поки відмовляємо.
@@ -89,9 +89,9 @@ else echo "✗ немає приміток: аргумент, $SRC/NOTES.md аб
 
 # 1. файли на сервер (тимчасова тека, читається службою)
 ssh "${O[@]}" $H "rm -rf $ST && mkdir -m 755 $ST"
-UP=(); for x in $APK $EXE $ZIP $TGZ; do UP+=("$SRC/$x"); done; [ -n "${JP:-}" ] && UP+=("$JP")
+UP=(); for x in $APK $EXE $ZIP $TGZ $DMG; do UP+=("$SRC/$x"); done; [ -n "${JP:-}" ] && UP+=("$JP")
 scp "${O[@]}" -q "${UP[@]}" "$NOTES" "$H:$ST/"
-L=$(cd "$SRC" && sha256sum $APK $EXE $ZIP $TGZ; if [ -n "${JP:-}" ]; then cd "$(dirname "$JP")" && sha256sum "$JAR"; fi)
+L=$(cd "$SRC" && sha256sum $APK $EXE $ZIP $TGZ $DMG; if [ -n "${JP:-}" ]; then cd "$(dirname "$JP")" && sha256sum "$JAR"; fi)
 echo "$L" | ssh "${O[@]}" $H "cd $ST && chmod 644 * && sha256sum --quiet -c -" || { echo "✗ копія на сервері пошкоджена"; exit 1; }
 echo "Скопійовано на сервер, SHA-256 ✓"
 
@@ -101,8 +101,8 @@ ssh "${O[@]}" $H "set -e
   if [ -n '$A' ]; then sudo -u $SVC java -cp /opt/ft8ua-relay/ft8ua-relay.jar ua.ft8ua.relay.Updates $UPD $V $CODE $A --notes $ST/notes.md > /dev/null; fi
   cd $UPD; for x in FT8UA-*; do grep -qx \"[a-z]*\\.file=\$x\" latest.txt || rm -f \"\$x\"; done
   mkdir -p $WWW/files; chmod 755 /var/www/ft8ua $WWW $WWW/files
-  for x in $ZIP $TGZ; do install -m 644 $ST/\$x $WWW/files/\$x; done
-  cd $WWW/files; for x in *; do [ -e \"\$x\" ] || continue; case \" $ZIP $TGZ \" in *\" \$x \"*) ;; *) rm -f \"\$x\";; esac; done"
+  for x in $ZIP $TGZ $DMG; do install -m 644 $ST/\$x $WWW/files/\$x; done
+  cd $WWW/files; for x in *; do [ -e \"\$x\" ] || continue; case \" $ZIP $TGZ $DMG \" in *\" \$x \"*) ;; *) rm -f \"\$x\";; esac; done"
 echo "Автооновлення: $(ssh "${O[@]}" $H "sed -n 2,3p $UPD/latest.txt | tr '\n' ' '")"
 
 # 3–4. сторінка і перевірка

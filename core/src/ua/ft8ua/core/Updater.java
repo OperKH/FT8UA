@@ -53,7 +53,7 @@ final class Updater {
     String plat() {
         if (!(app.pf instanceof App.Install)) return null;
         String p = ((App.Install) app.pf).updatePlat();
-        if (p != null) return p;
+        if (p != null) return p.isEmpty() ? null : p; // "" — оболонка не встановлює (macOS)
         return app.pf instanceof App.DeskScreen ? "desk" : "android";
     }
 

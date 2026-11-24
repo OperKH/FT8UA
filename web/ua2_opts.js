@@ -252,15 +252,33 @@ function ctLabel(it) {
   return v ? 'Приховано: ' + v.split(/[ ,]+/).join(', ') : 'Не вибрано';
 }
 // Перевірка трансивера (1.0 RigTest): «Тест CAT», «PTT» — зелені/червоні; «Тон для налаштування» — вікно з відліком
+/* 22.11 (тестер): кнопка «зависала» — api() не кличе відповідь при помилці/тайм-ауті; і червона не гасла. Тепер: 8 с без відповіді — «✗»,
+   результат гасне через 10 с (можна натиснути ще раз) */
 function rigTest(b, c, l) {
+  if (b.disabled) return;
   b.disabled = true;
   b.textContent = l + ' …';
   b.className = '';
+  clearTimeout(b._rt);
+  var done = false,
+    fin = function (ok, msg) {
+      if (done) return;
+      done = true;
+      clearTimeout(b._rt);
+      b.disabled = false;
+      b.textContent = (ok ? '✓ ' : /^PTT через VOX/.test(msg || '') ? '' : '✗ ') + l;
+      b.className = ok ? 'good' : /^PTT через VOX/.test(msg || '') ? '' : 'bad'; // VOX — не збій, а підказка: без червоного
+      if (msg) toast(msg);
+      b._rt = setTimeout(function () {
+        b.textContent = l;
+        b.className = '';
+      }, 10000);
+    };
+  b._rt = setTimeout(function () {
+    fin(false, 'Немає відповіді від програми — перевірте порт і спробуйте ще раз');
+  }, 8000);
   api('api/cmd?c=' + c, function (r) {
-    b.disabled = false;
-    b.textContent = (r && r.ok ? '✓ ' : '✗ ') + l;
-    b.className = r && r.ok ? 'good' : 'bad';
-    if (r && r.msg) toast(r.msg);
+    fin(!!(r && r.ok), r && r.msg);
   });
 }
 var TUNE = null;
@@ -407,9 +425,13 @@ function optItem(it, si, ii) {
     return (
       '<div class="oc nr"><div class="t" style="min-width:0">CI-V</div><input style="width:62px" value="' +
       h(it.v) +
-      '" autocapitalize="characters" onchange="optSet(\'w.civ\',this.value)"><div class="t" style="min-width:0;margin-left:14px">Бод</div><input style="width:112px" inputmode="numeric" value="' +
-      h(it.v2) +
-      '" onchange="optSet(\'w.baud\',this.value)">' +
+      '" autocapitalize="characters" onchange="optSet(\'w.civ\',this.value)"><div class="t" style="min-width:0;margin-left:14px">Бод</div><select style="width:112px" onchange="optSet(\'w.baud\',this.value)">' +
+      [300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200, 230400, 460800, 921600]
+        .map(function (b) {
+          return '<option' + (String(b) === String(it.v2) ? ' selected' : '') + '>' + b + '</option>';
+        })
+        .join('') +
+      '</select>' +
       ibH(it) +
       '</div>'
     );

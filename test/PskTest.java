@@ -19,6 +19,10 @@ public class PskTest {
         ok(s.length % 4 == 0 && ((s[2] & 255) << 8 | (s[3] & 255)) == s.length, "набір вирівняно до 4 байт");
         Method vc = PskReporter.class.getDeclaredMethod("validCall", String.class); vc.setAccessible(true);
         ok((Boolean) vc.invoke(null, "UT3UTX") && !(Boolean) vc.invoke(null, "<UT3UTX>") && !(Boolean) vc.invoke(null, "CQ") && (Boolean) vc.invoke(null, "SP9/UT3UTX"), "перевірка позивних");
+        Method h2 = PskReporter.class.getDeclaredMethod("heardTwice", String.class, long.class); h2.setAccessible(true);
+        ok(!(Boolean) h2.invoke(null, "SO7ZFJ|140", 1000000L) && !(Boolean) h2.invoke(null, "SO7ZFJ|140", 1000000L) && (Boolean) h2.invoke(null, "SO7ZFJ|140", 1030000L), "слабкий позивний — спот лише з другого слота");
+        ok(!(Boolean) h2.invoke(null, "SO7ZFJ|140", 1030000L + 16 * 60000L), "через 16 хв — знову перший раз");
+        ok(ua.ft8ua.core.cat.Rigs.baudOk(38400) && !ua.ft8ua.core.cat.Rigs.baudOk(34800) && !ua.ft8ua.core.cat.Rigs.baudOk(9800), "швидкість: одруки не стандартні");
         System.out.println(fails == 0 ? "PSK: УСІ ПЕРЕВІРКИ ЗЕЛЕНІ" : "PSK: ПОМИЛКИ " + fails);
         System.exit(fails == 0 ? 0 : 1);
     }

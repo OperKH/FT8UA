@@ -99,8 +99,9 @@ final class LinuxTray {
         } catch (Throwable e) { return null; }
     }
 
-    /** Хрестик: сховати вікно, не закривати (TRUE — подію оброблено). */
+    /** Хрестик: без передачі/автопілота — закрити (програма вимкнеться); інакше сховати вікно (TRUE — подію оброблено). */
     static int onDelete(long widget, long event, long data) {
+        if (!Tray.busy()) return 0; // 23.11: без передачі/автопілота хрестик вимикає програму
         try {
             fn(lib("libgtk-3.so.0"), "gtk_widget_hide", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS)).invokeExact(MemorySegment.ofAddress(widget));
         } catch (Throwable e) { System.out.println("Трей: " + e); return 0; }

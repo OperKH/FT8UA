@@ -1,5 +1,5 @@
 // Ворота розміру (tools/size_gate.py): стеля «не більше, ніж зараз» для файлів > 600 рядків і методів > 120.
 // Лише знижувати. Нові файли й методи понад межу — не додавати сюди, а розбивати.
-core/src/ua/ft8ua/core/AppOpts.java#json 274
+core/src/ua/ft8ua/core/AppOpts.java#json 261
 core/src/ua/ft8ua/core/AppOpts.java#set 95
 core/src/ua/ft8ua/core/WebApi.java#handle 116

@@ -57,8 +57,11 @@ public final class DeskSound implements Station.AudioOut {
         return l;
     }
 
-    static Mixer.Info find(String name) {
+    /** 24.11: macOS показує один USB-кодек двома пристроями з однаковою назвою (запис і відтворення) — брати той, що вміє потрібне. */
+    static Mixer.Info find(String name, boolean in) {
         if (name == null || name.isEmpty()) return null;
+        Line.Info need = new Line.Info(in ? TargetDataLine.class : SourceDataLine.class);
+        for (Mixer.Info mi : AudioSystem.getMixerInfo()) try { if (mi.getName().equals(name) && AudioSystem.getMixer(mi).isLineSupported(need)) return mi; } catch (Throwable ignored) { } // пристрій не відповідає — нижче пошук за назвою
         for (Mixer.Info mi : AudioSystem.getMixerInfo()) if (mi.getName().equals(name)) return mi;
         for (Mixer.Info mi : AudioSystem.getMixerInfo()) if (mi.getName().contains(name)) return mi;
         return null;
@@ -76,7 +79,7 @@ public final class DeskSound implements Station.AudioOut {
     /** Відкрити запис (порожня назва — типовий пристрій). Повертає частоту або 0. */
     public synchronized int openIn(String name, AudioIn.Sink sink, AudioIn.Clock clock) {
         closeIn();
-        Mixer.Info mi = find(name);
+        Mixer.Info mi = find(name, true);
         for (int r : RATES) {
             AudioFormat f = new AudioFormat(r, 16, 1, true, false);
             TargetDataLine l = null;
@@ -127,7 +130,7 @@ public final class DeskSound implements Station.AudioOut {
     /** Відкрити відтворення (порожня назва — типовий). */
     public synchronized boolean openOut(String name) {
         if (outLine != null) { outLine.close(); outLine = null; }
-        Mixer.Info mi = find(name);
+        Mixer.Info mi = find(name, false);
         for (int r : new int[]{48000, 44100}) {
             AudioFormat f = new AudioFormat(r, 16, 1, true, false);
             try {

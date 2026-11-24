@@ -62,6 +62,8 @@ final class LogGuard {
         backupSoon();
     }
 
+    private boolean saveFail;
+
     boolean shrank() { return "1".equals(app.setting("adi_shrink", "0")); }
 
     /** 1.0 AdiBackup: після кожного QSO весь журнал — у «Завантаження/FT8UA/<ПОЗИВНИЙ>/ft8ua_log.adi» (у фоні, не частіше раз на 5 с). */
@@ -82,7 +84,8 @@ final class LogGuard {
                     return;
                 }
                 app.shrinkOk = false;
-                if (((App.Files) app.pf).save(adiName(), data) != null) { app.set(countKey(), String.valueOf(n)); app.set("adi_shrink", "0"); app.lgMissing = 0; }
+                if (((App.Files) app.pf).save(adiName(), data) != null) { app.set(countKey(), String.valueOf(n)); app.set("adi_shrink", "0"); app.lgMissing = 0; saveFail = false; }
+                else if (!saveFail) { saveFail = true; Report.ev("Автокопія ADI: не записано"); app.note("Автокопію журналу не записано — збережіть журнал вручну (Опції → Журнал)"); } // 24.11: раніше — мовчки
             } catch (Throwable e) { adiPending = false; Report.ev("Автокопія ADI: " + e); }
         } }, "ft8ua-adi");
     }

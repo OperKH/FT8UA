@@ -30,11 +30,16 @@ public class FreeFreqTest {
 
         System.out.println("Перед CQ: свіжий знімок нашого слоту");
         snap(0, 1510, 1900);
+        check("передачу не ввімкнено — частоту не чіпаємо (22.11: не скакати щохвилини)", app.qso.txHz == 1500, app.qso.txHz);
+        app.txf.tick(); // ще не ввімкнено
+        check("tick без увімкнення — лишаємось", app.qso.txHz == 1500, app.qso.txHz);
+        app.qso.setActivated(true); app.txf.tick(); // натиснули CQ
         float f1 = app.qso.txHz;
         check("CQ: наша 1500 зайнята (1510) — перейшли на вільне місце", Math.abs(f1 - 1510) >= 60 && Math.abs(f1 - 1900) >= 60 && f1 != 1500, f1);
         snap(1, f1); // чужий слот — на нашу частоту не впливає
         check("сигнал на нашій частоті в чужому слоті — лишаємось", app.qso.txHz == f1, app.qso.txHz);
 
+        app.qso.setActivated(false); app.txf.tick();
         System.out.println("Під час QSO");
         app.qso.callStation(new Rx("CQ DL1AA JO50", -10, 0.1f, 1200, 1, app.qso.band, false));
         app.qso.setActivated(true);

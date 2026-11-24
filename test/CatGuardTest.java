@@ -17,7 +17,7 @@ public class CatGuardTest {
     static void check(String w, boolean ok) { n++; if (!ok) fails++; System.out.println((ok ? "  ✓ " : "  ✗ ") + w); }
 
     static volatile boolean connected = true;
-    static volatile int reopens = 0;
+    static volatile int reopens = 0, quits = 0;
     static final List<String> sent = Collections.synchronizedList(new ArrayList<String>());
     static final List<String> alerts = new ArrayList<String>();
     static Cat cat;
@@ -39,6 +39,7 @@ public class CatGuardTest {
         public Boolean backgroundAllowed() { return null; }
         public void called(String from, int snr, String text) { }
         public void info(String msg) { alerts.add(msg); }
+        public void quit() { quits++; }
     }
 
     static App app;
@@ -108,6 +109,42 @@ public class CatGuardTest {
         rep = new String(Report.build(app), StandardCharsets.UTF_8);
         check("звіт: команда через сайт підписана «сайт»", rep.contains("Команда slot — сайт"));
 
+
+        // 22.11 (тестер): лампа «CAT ✓» лише після відповіді трансивера
+        app.catLost = false; connected = true; cat.freqAt = 0;
+        app.set("desk.rig", "ICOM IC-7300");
+        sent.clear();
+        app.guards.catProbe();
+        check("щойно підключено — ще не «не відповідає»", !app.guards.catSilent());
+        app.guards.catOpenAt -= 20000;
+        check("12+ с без відповіді — «CAT не відповідає»", app.guards.catSilent() && get("/api/state").contains("CAT: трансивер не відповідає"));
+        app.guards.catProbeAt = 0; app.guards.catProbe();
+        check("запит частоти надіслано (CI-V 03)", sent.stream().anyMatch(x -> x.endsWith("03FD")));
+        cat.freqAt = System.currentTimeMillis();
+        check("трансивер відповів — лампа CAT зелена", !app.guards.catSilent() && !get("/api/state").contains("не відповідає"));
+        app.set("desk.rig", ""); sent.clear(); cat.freqAt = 0;
+        app.guards.catProbe(); app.guards.catOpenAt -= 20000; app.guards.catProbeAt = 0; app.guards.catProbe();
+        check("без моделі (лише PTT) — не опитуємо й не жовтіємо", sent.isEmpty() && !app.guards.catSilent());
+        // 23.11 (автор): автовимкнення, коли нікого не чути й ніхто не користується
+        app.qso.setActivated(false); app.qso.autopilot = false; alerts.clear(); quits = 0;
+        app.guards.idleFrom = 0; app.guards.idleOff();
+        check("щойно запущено — не вимикає", quits == 0 && alerts.isEmpty());
+        app.guards.idleFrom -= 59 * 60000L; app.lastHeardAt = 0; app.lastCmdAt = 0; app.guards.idleOff();
+        check("59 хв тиші — попередження за 2 хв", quits == 0 && alerts.stream().anyMatch(x -> x.contains("вимкнеться за 2 хв")));
+        get("/api/state?u=1"); app.guards.idleOff();
+        check("дія людини — відлік спочатку, не вимикає", quits == 0 && !app.guards.idleWarned);
+        app.guards.idleFrom -= 61 * 60000L; app.lastCmdAt = 0; app.guards.idleOff(); app.guards.idleOff();
+        check("сон ПК: щойно попереджено — за секунду не вимикає", quits == 0 && app.guards.idleWarned);
+        get("/api/cmd?c=set&k=p.vibrate&v=1"); app.guards.idleOff();
+        check("зміна опції — теж дія людини", quits == 0 && !app.guards.idleWarned);
+        app.lastCmdAt = 0; app.guards.idleOff(); app.guards.idleWarnAt -= 121000; app.guards.idleOff();
+        check("61 хв тиші — вимкнено", quits == 1 && Report.build(app) != null && new String(Report.build(app), StandardCharsets.UTF_8).contains("Автовимкнення"));
+        quits = 0; app.guards.idleFrom -= 61 * 60000L; app.lastHeardAt = System.currentTimeMillis() - 1000; app.guards.idleOff(); app.guards.idleOff();
+        check("станції чути — не вимикає", quits == 0);
+        app.set("idle_off", "0"); app.lastHeardAt = 0; app.guards.idleFrom -= 600 * 60000L; app.guards.idleOff(); app.guards.idleOff();
+        check("«Ніколи» — не вимикає", quits == 0);
+        app.set("idle_off", "60"); app.qso.autopilot = true; app.guards.idleOff(); app.guards.idleFrom -= 600 * 60000L; app.guards.idleOff(); app.qso.autopilot = false;
+        check("автопілот увімкнено — не вимикає", quits == 0);
         System.out.println(fails == 0 ? "СТОРОЖА CAT: УСІ " + n + " ПЕРЕВІРОК ЗЕЛЕНІ" : "СТОРОЖА CAT: ПРОВАЛЕНО " + fails + " з " + n);
         System.exit(fails == 0 ? 0 : 1);
     }

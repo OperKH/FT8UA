@@ -437,6 +437,11 @@ body.voxw.dev #app{
 .m .tx.b{
   font-weight:700;
 }
+:root:not([data-theme=pole]) .m .tx.own{ /* Н3: свої виклики помітні в темній темі */
+  background:#26374B;
+  box-shadow:inset 3px 0 0 var(--blue);
+  padding-left:7px;
+}
 .m .l2{
   grid-column:1/-1;
   display:flex;
@@ -468,6 +473,10 @@ body.voxw.dev #app{
   font-size:calc(10.2px*var(--fz));
   font-weight:700;
   color:var(--ac);
+}
+.m .ct .tg.tgnew{ /* 22.11: нова країна (DXCC) — найпомітніша мітка */
+  color:var(--ok);
+  font-weight:800;
 }
 .m .ct .tg.tgdim{
   font-weight:400;
@@ -932,7 +941,8 @@ body.vo #voE.on{
   font-size:calc(13px*var(--fz));
   z-index:40;
   display:none;
-  max-width:90%;
+  width:max-content;
+  max-width:calc(100vw - 32px);
 }
 .toast.up{
   bottom:auto;
@@ -1098,7 +1108,7 @@ body.vo #voE.on{
   white-space:nowrap;
   margin-right:8px;
 }
-.oc.nr input{
+.oc.nr input,.oc.nr select{
   width:90px;
   height:32px;
   background:var(--field);
@@ -2380,6 +2390,10 @@ body.wide .lday{
 }
 :root[data-theme=pole] .m .ut small,:root[data-theme=pole] .m .ct .ob,:root[data-theme=pole] .m .ct .tg.dup,:root[data-theme=pole] .rep{
   color:#4A4A4A;
+}
+:root[data-theme=pole] .m .ct .tg.tgdim{
+  color:#4A4A4A;
+  opacity:1;
 }
 :root[data-theme=pole] .m.cq .tx{
   background:#E3EEFC;

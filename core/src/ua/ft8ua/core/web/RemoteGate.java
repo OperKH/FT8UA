@@ -79,7 +79,7 @@ public final class RemoteGate implements Http.Handler {
     public final Set<String> txCmds = new HashSet<String>(Arrays.asList("tx", "cq", "call", "auto", "tune", "ptttest", "txhz", "slot", "fn", "contest")); // contest — як x.contest (Н8)
     /** Д2: ключі set, що керують передачею (автопілот, частота, слот, затримки), — теж лише з дозволом «передача з мережі». */
     public final Set<String> txKeys = new HashSet<String>(Arrays.asList("x.autopilot", "x.txhz", "x.slot", "x.txrx", "x.autotx", "x.txdelay", "x.pttdelay",
-            "x.utcdelay", "x.contest", "x.contest_freq", "w.rig", "w.port", "w.ptt", "w.civ", "w.baud", "w.in", "w.out", "x.txband")); // Н8: годинник, частота змагань, PTT/порт; аудит 20.11: CI-V, швидкість, звук, смуга TX
+            "x.utcdelay", "x.contest", "x.contest_freq", "w.rig", "w.port", "w.ptt", "w.rts", "w.civ", "w.baud", "w.in", "w.out", "x.txband")); // Н8: годинник, частота змагань, PTT/порт; аудит 20.11: CI-V, швидкість, звук, смуга TX
     /** Команди, яких віддалено не можна ніколи. */
     public final Set<String> neverCmds = new HashSet<String>(Arrays.asList("logclear", "devhide", "remotepin", "remoteon", "remotetx", "remotelogout", "upddl", "updinstall", "crash"));
 

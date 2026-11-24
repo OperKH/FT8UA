@@ -139,6 +139,7 @@ final class WebApi {
                 return Http.Response.text(404, "not found");
             }
             if (p.equals("/api/state")) { // plat — відмінності платформ для екрана (phone / desk / web / remote); web — не на самому пристрої
+                if ("1".equals(r.param("u", ""))) app.lastCmdAt = System.currentTimeMillis(); // людина торкалась екрана (Guards.idleOff)
                 String st = StateJson.state(app), pl = plat(app, r);
                 return Http.Response.json(st.substring(0, st.lastIndexOf('}')) + ",\"plat\":\"" + pl + "\"" + (pl.equals("web") || pl.equals("remote") ? ",\"web\":true" : "") + "}");
             }

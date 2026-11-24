@@ -211,6 +211,52 @@ public class QsoSim {
         Rx grid = new Rx("CQ K1ABC FN42", -5, 0.1f, 700, 1, 0, false);
         check("CQ POTA RA3XYZ → від RA3XYZ, модифікатор POTA; CQ K1ABC FN42 → від K1ABC", pota.from.equals("RA3XYZ") && "POTA".equals(pota.modifier) && grid.from.equals("K1ABC") && grid.extra.equals("FN42"));
 
+        // 12. Н7 (тестер 23.11): клік по RR73 запізнився (розшифровка після старту нашого слота) — 73 у цей слот не пішло;
+        // наступний цикл кореспондента (тиша або його CQ) не повинен скидати на CQ, доки 73 не передано.
+        System.out.println("12. Пізній клік по RR73 / R-рапорту — спершу передати, потім CQ");
+        A = new Station("UT3UTX", "KO50", 1500, -10);
+        A.e.setActivated(true);
+        A.e.callStation(new Rx("UT3UTX K1ABC RR73", -10, 0.1f, 1200, 1, A.e.band, false));
+        check("клік по RR73 → крок 5 (73)", A.e.order() == 5 && "K1ABC".equals(A.e.target()));
+        A.e.onCycle(1, new ArrayList<Rx>()); // наш слот пропущено, у слоті K1ABC — тиша
+        check("тиша до нашої 73 — не CQ", A.e.order() == 5 && "K1ABC".equals(A.e.target()));
+        A.e.onCycle(1, List.of(new Rx("CQ K1ABC FN42", -10, 0.1f, 1200, 1, A.e.band, false)));
+        check("CQ кореспондента до нашої 73 — не CQ", A.e.order() == 5 && "K1ABC".equals(A.e.target()));
+        String t73 = A.e.nextTx();
+        check("у наш слот іде 73: " + t73, t73 != null && t73.trim().equals("K1ABC UT3UTX 73"));
+        A.e.onCycle(1, new ArrayList<Rx>());
+        check("73 передано, далі тиша — CQ", A.e.order() == 6);
+        A = new Station("UT3UTX", "KO50", 1500, -10);
+        A.e.setActivated(true);
+        A.e.callStation(new Rx("UT3UTX K1ABC RR73", -10, 0.1f, 1200, 1, A.e.band, false));
+        A.e.nextTx();
+        try { java.lang.reflect.Method sk = QsoEngine.class.getDeclaredMethod("txSkipped"); sk.setAccessible(true); sk.invoke(A.e); } catch (Exception ex) { throw new RuntimeException(ex); }
+        A.e.onCycle(1, new ArrayList<Rx>());
+        check("слот пропущено через запізнення — 73 ще не передано, не CQ", A.e.order() == 5);
+        A = new Station("UT3UTX", "KO50", 1500, -10);
+        A.e.setActivated(true);
+        A.e.callStation(new Rx("UT3UTX K1ABC R-12", -10, 0.1f, 1200, 1, A.e.band, false));
+        A.e.onCycle(1, new ArrayList<Rx>()); A.e.onCycle(1, new ArrayList<Rx>()); A.e.onCycle(1, new ArrayList<Rx>());
+        check("клік по R-рапорту, RR73 ще не передано — 3 тихі цикли не скидають на CQ", A.e.order() == 4 && "K1ABC".equals(A.e.target()));
+
+        // 13. Н1: клік по своєму рядку в «Виклику» — той самий крок тій самій станції, не виклик себе
+        System.out.println("13. Клік по своєму рядку");
+        A = new Station("UT3UTX", "KO50", 1500, -10);
+        A.e.setActivated(true);
+        A.e.callStation(new Rx("K1ABC UT3UTX R-12", 0, 0f, 1500, 0, A.e.band, false));
+        check("свій «K1ABC UT3UTX R-12» → ціль K1ABC, крок 3, мій слот той самий (0)", "K1ABC".equals(A.e.target()) && A.e.order() == 3 && A.e.mySeq() == 0);
+        A.e.callStation(new Rx("CQ DL1XYZ JO60", 5, 0.1f, 900, 1, A.e.band, false));
+        A.e.callStation(new Rx("K1ABC UT3UTX -14", 0, 0f, 1500, 0, A.e.band, false));
+        check("старий свій рапорт K1ABC після іншої цілі: у рядку -14, не +05", "K1ABC UT3UTX -14".equals(A.e.textFor(2).trim()) && A.e.order() == 2);
+        check("QSO триває — клік по своєму CQ не виконується (Commands «call»)", A.e.running());
+        A.e.callStation(new Rx("CQ UT3UTX KO50", 0, 0f, 1500, 1, A.e.band, false));
+        check("свій CQ → CQ у слоті 1", A.e.order() == 6 && A.e.mySeq() == 1);
+        check("на CQ QSO не триває", !A.e.running());
+        A.e.callStation(new Rx("UT3UTX K1ABC FN42", -7, 0.1f, 1200, 1, A.e.band, false));
+        check("виклик мені «UT3UTX K1ABC FN42» → рапорт (крок 2)", "K1ABC".equals(A.e.target()) && A.e.order() == 2);
+        A.e.callStation(new Rx("UT3UTX/P K1ABC", -7, 0.1f, 1200, 1, A.e.band, false));
+        check("виклик мені без локатора → рапорт (крок 2)", A.e.order() == 2);
+
         System.out.println();
         System.out.println(fails == 0 ? "СЦЕНАРІЇ QSO: УСІ " + checks + " ПЕРЕВІРОК ЗЕЛЕНІ" : "СЦЕНАРІЇ QSO: ПРОВАЛЕНО " + fails + " з " + checks);
         System.exit(fails == 0 ? 0 : 1);

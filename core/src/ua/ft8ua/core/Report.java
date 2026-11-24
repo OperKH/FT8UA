@@ -69,11 +69,11 @@ public final class Report {
     static final Set<String> PRIVATE = new HashSet<String>(Arrays.asList("contest.addr1", "contest.addr2", "contest.opname", "contest.ops", "contest.club",
             "qsl_name", "qsl_surname", "qsl_nick", "qsl_site", "qsl_title", "inst_id"));
     /** В10: у nalashtuvannia.txt значення лише цих (технічних) налаштувань; решта — «(приховано)». */
-    static final Set<String> SHOWN = new HashSet<String>(Arrays.asList("adi_backup", "alc_alarm", "ap_battery", "ap_cq_limit", "ap.heard", "ap_hours", "ap_max_qso",
+    static final Set<String> SHOWN = new HashSet<String>(Arrays.asList("adi_backup", "msg_raw", "alc_alarm", "ap_battery", "ap_cq_limit", "ap.heard", "ap_hours", "ap_max_qso",
             "ap.priority", "autolog", "autolog_at", "autopilot", "auto_txfreq", "band", "cache_auto", "clock.air", "clock_air_auto", "clock.auto", "clock.offset",
             "contest.on", "contest.cat", "contest.assisted", "contest.freq", "contest.no", "contest.unlocked", "cqmod", "crash_auto", "cty_checked", "deep",
-            "desk.baud", "desk.civ", "desk.in", "desk.out", "desk.port", "desk.ptt", "desk.rig", "dev.rec", "dev.reply", "dev.unlocked", "filter.cont", "filter.dxcc",
-            "filter.prefixes", "gps_time_at", "gps_time_auto", "gps_time_ofs", "hunt.dxcc", "hunt.on", "hunt.prefixes", "imp.at", "imp.from", "imp.to", "in_gain_db",
+            "desk.baud", "desk.civ", "desk.in", "desk.out", "desk.port", "desk.ptt", "desk.rig", "desk.rts", "dev.rec", "dev.reply", "dev.unlocked", "filter.cont", "filter.dxcc",
+            "filter.prefixes", "gps_time_at", "gps_time_auto", "gps_time_ofs", "hunt.dxcc", "hunt.on", "hunt.prefixes", "idle_off", "imp.at", "imp.from", "imp.to", "in_gain_db",
             "in_source", "keep_screen", "lang", "migrated_at", "migrated_from_10", "my.call", "my.grid", "my_rig", "my_antenna", "noreply", "ntp_at", "ntp_auto",
             "out_bits", "out_rate", "phone_alerts", "psk_spot", "pttdelay", "rate_fix", "remote_on", "remote_tx", "snd_set", "swr_alarm", "swr_stop", "synfreq",
             "theme", "tx_band", "txdelay", "txhz", "tx_pwr", "upd_auto", "upd_checked", "vibrate", "volume", "vox_band", "vox_seen", "wav_rec", "web_beep"));

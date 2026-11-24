@@ -26,7 +26,7 @@ final class StateJson {
         try { String sw = app.session.why(); if (sw.length() > 0) j.kv("sess", sw).kv("sessAsk", app.session.askText()); } catch (Throwable e) { Report.err("стан: сесія позивного", e); } // 1.0 Session: чужий позивний
         Float lv = app.inputDb;
         if (!Float.isNaN(lv)) j.kv("lvl", Math.round(lv));
-        j.kv("mod", app.qso.modifier).kv("txrx", app.qso.syncFreq).kv("cs", app.callSeq).kv("qs", app.qsoSeq).kv("snd", (long) App.num(app.setting("snd_set", "1"), 1)).kv("cf", app.lastCaller).kv("wb", !"0".equals(app.setting("web_beep", "1"))).kv("en", "1".equals(app.setting("lang", "0")))
+        j.kv("mod", app.qso.modifier).kv("txrx", app.qso.syncFreq).kv("cs", app.callSeq).kv("qs", app.qsoSeq).kv("ql", app.logSeq).kv("snd", (long) App.num(app.setting("snd_set", "1"), 1)).kv("cf", app.lastCaller).kv("wb", !"0".equals(app.setting("web_beep", "1"))).kv("en", "1".equals(app.setting("lang", "0"))).kv("raw", "1".equals(app.setting("msg_raw", "0")))
                 .kv("band", Bands.meters(app.qso.band) + " " + Bands.mhz(app.qso.band) + " " + (app.station.ft4() ? "FT4" : "FT8"))
                 .kv("vol", app.volume).kv("bandHz", app.qso.band).kv("my", app.qso.myCall).kv("grid", app.qso.myGrid).kv("utc", app.cycle.now()).kv("slot", app.cycle.slotMs())
                 .kv("rx", app.station.rxOn).kv("act", app.qso.activated()).kv("tx", app.station.transmitting()).kv("auto", app.qso.autopilot);
@@ -54,7 +54,8 @@ final class StateJson {
         if (app.qso.haveTarget() || "CQ".equals(app.qso.target())) {
             for (int o : new int[]{6, 1, 2, 3, 4, 5}) {
                 if (!app.qso.haveTarget() && o != 6) continue;
-                j.obj().kv("o", o).kv("m", app.qso.textFor(o)).kv("done", app.qso.order() > o && o != 6 && app.qso.order() != 6).kv("cur", app.qso.order() == o).end();
+                String fm = app.qso.myCall.trim().isEmpty() ? App.NEED_CALL : app.qso.textFor(o); // 22.11: тестери бачили «CQ  KN69» без позивного й тиснули CQ
+                j.obj().kv("o", o).kv("m", fm).kv("done", app.qso.order() > o && o != 6 && app.qso.order() != 6).kv("cur", app.qso.order() == o).end();
             }
         }
         j.end();
@@ -89,10 +90,10 @@ final class StateJson {
         j.obj();
         j.kv("k", h.key()).kv("t", App.hms(h.slot)).kv("snr", m.snr).kv("dt", String.format(Locale.ROOT, "%.1f", m.dt).replace('.', ','))
                 .kv("hz", Math.round(m.freqHz)).kv("bd", Bands.meters(m.band)).kv("bh", m.band).kv("txt", m.text).kv("cq", m.isCQ())
-                .kv("me", app.qso.isMe(m.to) && !app.qso.isMe(m.from)).kv("mine", h.mine && !app.qso.isMe(m.to)).kv("wk", !app.qso.isMe(m.from) && m.from.length() >= 3 && worked(ql, m.from, memo))
+                .kv("me", app.qso.isMe(m.to) && !app.qso.isMe(m.from)).kv("mine", h.mine && !app.qso.isMe(m.to)).kv("own", app.qso.isMe(m.from)).kv("wk", !app.qso.isMe(m.from) && m.from.length() >= 3 && worked(ql, m.from, memo))
                 .kv("from", m.from).kv("hm", app.qso.isMe(m.from) ? "" : app.pskHeard.text(m.from)).kv("tagA", tagOf(app, h)).kv("tagB", "").kv("sq", m.seq).kv("ms", h.slot)
                 .kv("obd", m.band == 0 || Math.abs(m.band - app.qso.band) < 1000 ? "" : Bands.meters(m.band));
-        String fr = friendly(m);
+        String fr = "1".equals(app.setting("msg_raw", "0")) ? null : friendly(m); // 22.11 (тестер): «як в ефірі» — текст FT8 як є
         if (fr != null) j.kv("fr", fr);
         place(app, j, "a", m.from);
         if (!m.isCQ()) place(app, j, "b", m.to);

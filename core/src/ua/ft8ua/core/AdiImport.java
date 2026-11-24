@@ -181,7 +181,8 @@ public final class AdiImport {
         String mine = Station.baseCall(myCall);
         for (String k : new String[]{"STATION_CALLSIGN", "OPERATOR", "MY_CALL"}) {
             String v = up(m.get(k));
-            if (v.length() >= 3 && !Station.baseCall(v).equals(mine)) return v;
+            // 23.11 (тестер): OPERATOR = «SERHII» (ім'я, не позивний) — пропущено 2/3 журналу. Чужим вважаємо лише позивний (літера + цифра).
+            if (v.length() >= 3 && v.matches("[A-Z0-9/]*[A-Z][A-Z0-9/]*") && v.matches(".*\\d.*") && !Station.baseCall(v).equals(mine)) return v;
         }
         return null;
     }

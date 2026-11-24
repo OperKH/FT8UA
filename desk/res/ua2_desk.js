@@ -17,6 +17,7 @@
     if (e.altKey && (k === 'arrowleft' || k === 'arrowright' || k === 'home')) { e.preventDefault(); return; }
     if (!c) return;
     if (field(e.target) && !e.shiftKey && 'acvxzy'.indexOf(k) >= 0) return; // копіювати/вставити/скасувати в полях
+    if (e.metaKey && k === 'h') return; // macOS: ⌘H — сховати
     if ('rpfgusohjdnt+=-_0'.indexOf(k) >= 0 || (e.shiftKey && 'icj'.indexOf(k) >= 0)) e.preventDefault();
   }, true);
   window.addEventListener('wheel', function (e) {

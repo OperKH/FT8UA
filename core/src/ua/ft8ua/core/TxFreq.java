@@ -54,6 +54,9 @@ final class TxFreq {
         if (app.station.transmitting()) return;
         float cur = qso.txHz;
         if (nowMs - txHzManualAt < 30 * 60000L && !outOfBand(cur)) return;
+        // 22.11 (тестер: 7 переїздів за 9 хв без передачі): поки передачу не ввімкнено — частоту не чіпаємо (лише якщо поза смугою);
+        // вільне місце вибираємо в момент увімкнення — tick().
+        if (!qso.activated() && !outOfBand(cur)) return;
         float[] occ = slotOcc[mySeq];
         boolean fresh = occ != null && nowMs - slotOccAt[mySeq] < 3 * 60000L;
         if (!fresh) occ = new float[0];
@@ -74,6 +77,24 @@ final class TxFreq {
         float to = best(occ, band, cur, false);
         if (to < 0) return; // немає вільного — лишаємось (передачу не зупиняємо ніколи)
         move(cur, to);
+    }
+
+    private boolean wasActive;
+
+    /** Щосекунди: передачу щойно ввімкнено (CQ, виклик, АВТО) — якщо наша частота зайнята у свіжому знімку свого слоту, перейти на вільну. */
+    void tick() {
+        QsoEngine qso = app.qso;
+        boolean act = qso.activated();
+        boolean start = act && !wasActive;
+        wasActive = act;
+        if (!start || app.station.transmitting() || "0".equals(app.setting("auto_txfreq", "1"))) return;
+        long nowMs = System.currentTimeMillis();
+        float cur = qso.txHz;
+        if (nowMs - txHzManualAt < 30 * 60000L || qso.syncFreq && qso.haveTarget()) return;
+        int sq = qso.mySeq();
+        float[] occ = slotOcc[sq];
+        if (occ == null || nowMs - slotOccAt[sq] > 3 * 60000L || !busy(occ, cur)) return;
+        move(cur, best(occ, band(), cur, false));
     }
 
     static boolean busy(float[] occ, float cur) { for (float o : occ) if (Math.abs(o - cur) < 60) return true; return false; }

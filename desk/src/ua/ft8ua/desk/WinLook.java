@@ -20,6 +20,23 @@ final class WinLook {
     /** Має збігатися з AUMID ярликів у desk/win/ft8ua.nsi. */
     static final String AUMID = "UARO.FT8UA";
     static final boolean WIN = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+    static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac"); // 22.11: macOS — без GTK-трею, open замість xdg-open
+
+    /** Показати файл у теці (провідник Windows / Finder); Linux — нічого. Зручність: файл уже збережено. */
+    static void reveal(java.io.File f) {
+        try {
+            if (WIN) new ProcessBuilder("explorer.exe", "/select," + f.getAbsolutePath()).start();
+            else if (MAC) new ProcessBuilder("open", "-R", f.getAbsolutePath()).start();
+        } catch (Throwable ignored) { } // не вдалося показати — файл однаково збережено
+    }
+
+    /** Відкрити адресу системою (браузер, пошта) без java.awt — на macOS AWT конфліктує з вікном у головному потоці. */
+    static boolean openUrl(String url) {
+        try {
+            new ProcessBuilder(WIN ? new String[] { "rundll32", "url.dll,FileProtocolHandler", url } : MAC ? new String[] { "open", url } : new String[] { "xdg-open", url }).start();
+            return true;
+        } catch (Throwable e) { System.out.println("Відкрити " + url + ": " + e); return false; }
+    }
     private static final Linker L = Linker.nativeLinker();
     private static final Arena LIBS = Arena.global();
 

@@ -13,7 +13,7 @@ import java.util.*;
 final class Commands {
     private Commands() { }
 
-    /** Журнал причин передачі (US5ERQ, 12.11.2026): хто і звідки натиснув. */
+    /** Журнал причин передачі (тестер, 12.11.2026): хто і звідки натиснув. */
     static final int LOG = 1;
     /** Керує передачею: через сайт — лише з дозволом «передача з мережі». */
     static final int TX = 2;
@@ -56,6 +56,7 @@ final class Commands {
 
     static String cmd(App app, Http.Request r) {
         String c = r.param("c", "");
+        if (TABLE.containsKey(c)) app.lastCmdAt = System.currentTimeMillis(); // дія людини — для автовимкнення (Guards.idleOff)
         if ("1".equals(r.param("ok", "")) && r.param("go", null) == null) r.params.put("go", "1");
         Cmd k = TABLE.get(c);
         if (k != null && (k.flags & NET) != 0) { // мережа — поза монітором app; HERE перевіряється й тут (аудит 20.11)
@@ -108,11 +109,16 @@ final class Commands {
             if (app.qso.txBlocked()) return App.ok(false, App.NEED_CALL);
             App.Heard h = app.find(r.param("k", null));
             if (h == null) return App.ok(false, "повідомлення вже немає в списку");
-            if (app.block().blocked(h.rx.from)) return App.ok(false, "станцію відфільтровано");
+            boolean own = app.qso.isMe(h.rx.from); // свій рядок: кореспондент — кому передавали (24.11)
+            String peer = own ? h.rx.to : h.rx.from;
+            if (app.block().blocked(peer)) return App.ok(false, "станцію відфільтровано");
+            boolean busy = own && (h.rx.isCQ() || peer.length() < 3) && app.qso.running(); // 24.11: клік по своєму CQ посеред QSO його обривав
+            if (busy) return App.ok(false, "Триває QSO. Щоб почати CQ — кнопка «CQ»");
             if (!app.qso.activated()) app.qso.setActivated(true);
             app.qso.callStation(h.rx);
-            app.follow(h.rx.from); // 1.0: покликана станція — у «відстежувані»: її повідомлення видно у «Виклику»
-            return App.ok(true, "Виклик " + h.rx.from);
+            if (own && (h.rx.isCQ() || peer.length() < 3)) return App.ok(true, "CQ");
+            app.follow(peer); // 1.0: покликана станція — у «відстежувані»: її повідомлення видно у «Виклику»
+            return App.ok(true, "Виклик " + peer);
         } }, "call");
         put(new Cmd(LOG | TX) { String run(App app, Http.Request r, String c) {
             if (app.qso.txBlocked()) return App.ok(false, App.NEED_CALL);
@@ -125,8 +131,8 @@ final class Commands {
             if (want && app.qso.txBlocked()) return App.ok(false, App.NEED_CALL);
             if (want && app.qso.target() == null) app.qso.cq(app.cycle.seqNow());
             app.qso.setActivated(want);
-            if (!want) { app.station.stopTx(); if (app.qso.autopilot) { app.qso.autopilot = false; app.set("autopilot", "0"); } } // TX вимкнено — АВТО теж (14.11: АВТО = автопілот + передача)
-            return App.ok(true, "TX");
+            if (!want) { app.station.stopTx(); if (app.qso.autopilot) { app.qso.autopilot = false; app.set("autopilot", "0"); app.note("АВТО вимкнено разом із передачею (кнопка TX). Щоб продовжити — натисніть АВТО"); } } // 22.11: тестер не розумів, чому «скидає Авто»; TX вимкнено — АВТО теж (14.11: АВТО = автопілот + передача)
+            return App.ok(true, want && app.lamp.noPort() ? Lamp.NO_PORT : "TX");
         } }, "tx");
         put(new Cmd(LOG | FREE) { String run(App app, Http.Request r, String c) {
             app.stopAll();
@@ -162,29 +168,35 @@ final class Commands {
             boolean on = !"0".equals(r.param("v", "1"));
             if (on && app.qso.txBlocked()) return App.ok(false, App.NEED_CALL);
             if (on) { app.qso.setActivated(false); app.station.tune(10000); } else app.station.stopTx();
-            return App.ok(true, on ? "Тон 10 с на " + Math.round(app.qso.txHz) + " Гц" : "Тон вимкнено");
+            return App.ok(true, on && app.lamp.noPort() ? Lamp.NO_PORT : on ? "Тон 10 с на " + Math.round(app.qso.txHz) + " Гц" : "Тон вимкнено");
         } }, "tune");
         put(new Cmd(0) { String run(App app, Http.Request r, String c) { app.lamp.voxConfirm((long) App.num(r.param("b", "0"), 0), r.remote ? "мережа" : "екран"); return App.ok(true, ""); } }, "vox");
         put(new Cmd(LOG | TX | FREE) { String run(App app, Http.Request r, String c) { return rigTest(app, c); } }, "ptttest");
         put(new Cmd(FREE) { String run(App app, Http.Request r, String c) { return rigTest(app, c); } }, "cattest");
     }
 
+    /** Відмова перевірки — і в журнал подій (24.11, тестер: 10 натискань «PTT», причини не видно). */
+    private static String no(String c, String m) { Report.ev((c.equals("ptttest") ? "Тест PTT: " : "Тест CAT: ") + m); return App.ok(false, m); }
+
     /** 1.0 RigTest.catQuick / pttQuick: чи відповідає трансивер; PTT на 1 с без звуку. */
     static String rigTest(App app, String c) {
         ua.ft8ua.core.cat.Cat k = app.pf instanceof App.Devices ? ((App.Devices) app.pf).cat() : null;
         boolean vox = "VOX".equals(app.setting("desk.ptt", "VOX"));
-        if (c.equals("ptttest") && vox) return App.ok(false, "PTT через VOX — перевірте тоном для налаштування");
-        if (k == null) return App.ok(false, app.setting("desk.rig", "").isEmpty() ? "Трансивер не підключено" : "Немає з'єднання з трансивером");
+        if (c.equals("ptttest") && vox) return no(c, k != null ? "PTT через VOX. CAT підключено — надійніше вибрати «Керування: CAT», тоді передача вмикається командою без затримки" : "PTT через VOX — перевірте тоном для налаштування"); // 22.11: тестер — «дивно працював VOX» при робочому CAT
+        if (k == null && app.lamp.noPort()) return no(c, "Порт трансивера не вибрано (Опції → Трансивер → Порт)");
+        if (k == null) return no(c, app.setting("desk.rig", "").isEmpty() ? "Трансивер не підключено" : "Немає з'єднання з трансивером");
+        boolean catRig = !app.setting("desk.rig", "").isEmpty();
+        if (!catRig && (c.equals("cattest") || "CAT".equals(app.setting("desk.ptt", "")))) return no(c, "Модель трансивера не вибрано — команди CAT не працюватимуть"); // 24.11 (тестер)
         if (c.equals("cattest")) {
             long t0 = System.currentTimeMillis();
             k.readFreq();
             while (k.freqAt < t0 && System.currentTimeMillis() - t0 < 2500) try { Thread.sleep(100); } catch (InterruptedException e) { break; } // перервано — відповідь як «не відповів»
-            if (k.freqAt < t0) return App.ok(false, "Трансивер не відповів на запит частоти");
+            if (k.freqAt < t0) return no(c, "Трансивер не відповів на запит частоти");
             String m = "Трансивер відповів: " + Bands.mhz(k.freq()) + " МГц";
             if (app.qso.band > 0 && Math.abs(app.qso.band - k.freq()) > 500) m += ". Увага: у програмі вибрано " + Bands.mhz(app.qso.band) + " МГц" + " — частоти різні";
             return App.ok(true, m);
         }
-        if (app.station.transmitting()) return App.ok(false, "Зараз іде передача — спершу зупиніть її");
+        if (app.station.transmitting()) return no(c, "Зараз іде передача — спершу зупиніть її");
         try {
             k.ptt(true);
             try { Thread.sleep(1000); } catch (InterruptedException ignored) { } // перервано — PTT однаково вимикаємо нижче
@@ -195,7 +207,9 @@ final class Commands {
             return App.ok(false, "Помилка команди PTT");
         }
         Report.ev("Перевірка PTT 1 с");
-        return App.ok(true, "PTT спрацював: 1 с передачі без звуку");
+        String how = app.setting("desk.ptt", "CAT"); // 23.11 (тестер, FT-950 з PTT=RTS): «спрацював» — неправда, програма не бачить, чи трансивер перейшов на передачу
+        return App.ok(true, "PTT (" + how + ") увімкнено на 1 с без звуку. Трансивер не перейшов на передачу? "
+                + (!"CAT".equals(how) ? catRig ? "Виберіть «Керування: CAT» — багато трансиверів вмикають передачу лише командою CAT" : "Перевірте порт і чи інтерфейс вмикає передачу лінією " + how : "Перевірте швидкість CAT і CAT RTS у меню трансивера"));
     }
 
     // ------------------------------------------------------------------ діапазон, звук, списки, налаштування

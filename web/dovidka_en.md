@@ -54,6 +54,7 @@ Start with the lamp — the line with a dot under the band button. Tap it to see
 ### Not transmitting
 - TX won't turn on — check callsign and locator (Options → Station); with VOX press **Done**.
 - The app transmits but the radio doesn't. With VOX — check VOX on the radio (interface) and the volume. With CAT — **Radio check** (Options → Transceiver); port, model, CI-V and baud rate must match the radio menu.
+- The radio switches to transmit but there is no power — in the radio menu select USB (not the microphone) as the transmit audio source; on a PC check the audio output and volume.
 - CAT not responding — try another port, put ferrites on the cable; on a PC close other programs using the port.
 - The radio hangs in TX or power jumps — RF on the cable: ferrites, a shorter USB cable, lower power.
 

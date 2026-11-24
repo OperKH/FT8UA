@@ -183,6 +183,9 @@ body.wide .m .l2{
   display:contents;
 }
 body.wide .m .ct{
+  min-width:0;
+  overflow:hidden; /* 24.11: вузьке вікно — не налазити на «Відстань» і UTC */
+  text-overflow:ellipsis;
   grid-column:6;
   grid-row:1;
   margin:0;
@@ -197,6 +200,7 @@ body.wide .m .ct .tg,body.wide .m .ct .hm{
   cursor:help;
 }
 body.wide .m .ct .tg::after{content:'★';font-size:calc(12px*var(--fz))}
+body.wide .m .ct .tg.tgnew::after{content:'✦'}
 body.wide .m .ct .tg.dup::after{content:'✓'}
 body.wide .m .ct .tg.tgdim::after{content:'○'}
 body.wide .m .ct .tg.cdup::after{content:'↺'}

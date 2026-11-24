@@ -57,8 +57,8 @@ final class QsoLog implements QsoEngine.Env {
         if (q.stx > 0) app.contest.log(q, x.dateOff, x.timeOff); // Cabrillo — час кінця QSO, як у WSJT-X
         app.logGuard.backupSoon();
         try { List<Object[]> li = app.db.query("SELECT id FROM qso WHERE uuid = ?", x.uuid); /* огляд 19.11 Д4q: за uuid, а не max(id) — імпорт паралельно не підмінить */ if (!li.isEmpty() && li.get(0)[0] != null) app.qrz.onQso(((Number) li.get(0)[0]).longValue()); } catch (Throwable e) { Report.err("QRZ: нове QSO", e); }
-        Report.ev("QSO записано: " + x.call + " " + x.band + " " + q.mode + " " + x.rstSent + "/" + x.rstRcvd + (x.comment.isEmpty() ? "" : " (ТЕСТ)"));
+        Report.ev("QSO записано: " + x.call + " " + x.band + " " + q.mode + " " + x.rstSent + "/" + x.rstRcvd + (TestAir.MARK.equals(x.comment) ? " (ТЕСТ)" : ""));
         synchronized (app.recent) { app.recent.put(q.call + "|" + q.band + "|" + q.mode, q.end); }
-        app.qsoSeq++;
+        app.qsoSeq++; app.logSeq++; // logSeq — лише нове QSO (видалення й правка журналу — не «записано»)
     }
 }

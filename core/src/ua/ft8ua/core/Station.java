@@ -102,6 +102,7 @@ public final class Station {
     private long playAt = 0, endAt = 0, pttAt = 0;
     /** В2: найбільше запізнення старту звуку від запланованого; більше — передачу в цьому слоті скасовано. */
     static final long LATE_MS = 1000;
+    long playStart, playSlot; // Н8 (23.11): коли фактично почався звук TX — у журнал разом із кінцем
     private boolean pttOn = false, playing = false, tuning = false;
     private float[] txWave;
     private String txText = "";
@@ -345,11 +346,12 @@ public final class Station {
     }
 
     synchronized void txTick(long now, long st, long in) {
-        if (playing && now >= endAt) { stopAudio(); setPtt(false); notifyTx(false); tuning = false; }
+        if (playing && now >= endAt) { if (!tuning) Report.ev(String.format(java.util.Locale.ROOT, "TX час: звук з %+.2f с слота, %.1f с, кінець %+.2f с", (playStart - playSlot) / 1000.0, (now - playStart) / 1000.0, (now - playSlot) / 1000.0).replace('.', ',')); stopAudio(); setPtt(false); notifyTx(false); tuning = false; }
         if (!pttOn && !playing && txWave != null && now >= pttAt) setPtt(true); // PTT за «Затр. PTT» до звуку
         if (pttOn && !playing && txWave != null && now >= playAt) {
             if (!tuning && now - playAt > LATE_MS) { // В2: таймер стояв (база, GC) — не залазити в слот кореспондента
                 Report.ev("TX пропущено: запізнення " + (now - playAt) + " мс");
+                qso.txSkipped();
                 stopTx();
                 return;
             }
@@ -357,6 +359,7 @@ public final class Station {
             txWave = null;
             out.play(w);
             playing = true;
+            playStart = cycle.now(); playSlot = cycle.startOf(playStart);
             endAt = cycle.now() + Math.round(w.length * 1000.0 / out.rate()) + 50; // від фактичного старту
         }
         if (tuning) return;

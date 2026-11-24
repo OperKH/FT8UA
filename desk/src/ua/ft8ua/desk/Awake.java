@@ -57,6 +57,11 @@ final class Awake {
             c.add("powershell"); c.add("-NoProfile"); c.add("-NonInteractive"); c.add("-WindowStyle"); c.add("Hidden"); c.add("-Command"); c.add(ps);
             return c;
         }
+        if (os.contains("mac")) { // 22.11: macOS — системний caffeinate, живе поки живе програма
+            c.add("caffeinate"); c.add("-di");
+            if (pid > 0) { c.add("-w"); c.add(String.valueOf(pid)); }
+            return c;
+        }
         String loop = pid > 0 ? "while kill -0 " + pid + " 2>/dev/null; do sleep 20; done" : "while true; do sleep 20; done";
         if (onPath("gnome-session-inhibit")) {
             c.add("gnome-session-inhibit"); c.add("--inhibit"); c.add("idle:suspend"); c.add("--reason"); c.add("FT8UA: не гасити екран");

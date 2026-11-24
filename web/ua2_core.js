@@ -636,17 +636,17 @@ function row(m) {
         ? 'color:var(--tx);font-weight:700'
         : 'color:var(--mut);font-weight:700';
   var tx = h(m.fr || m.txt),
-    tc = (m.me ? ' hi' : m.mine ? ' b' : '') + (m.cq && (m.tagA == 'вже є' || m.tagA == 'ПОВТОР') && !m.mine ? ' wkd' : ''); // 1.0: CQ станції, з якою вже є QSO на цьому діапазоні, — закреслено
+    tc = (m.me ? ' hi' : m.own ? ' b own' : m.mine ? ' b' : '') + (m.cq && (m.tagA == 'вже є' || m.tagA == 'ПОВТОР') && !m.mine ? ' wkd' : ''); // 1.0: CQ станції, з якою вже є QSO на цьому діапазоні, — закреслено
   var a = m.ac ? (m.af ? h(m.af) + ' ' : '') + h(m.ac) + (m.ao ? ' <span class="ob">· ' + h(m.ao) + '</span>' : '') : '';
   var b = m.bc ? (m.bf ? h(m.bf) + ' ' : '') + h(m.bc) + (m.bo ? ' <span class="ob">· ' + h(m.bo) + '</span>' : '') : '';
   var tg = m.tagA
     ? '  <span class="tg' +
-      (m.tagA == 'вже є' ? ' dup' : m.tagA == 'ПОВТОР' ? ' cdup' : m.tagA == 'сьогодні ще ні' ? ' tgdim' : '') +
+      (m.tagA == 'вже є' ? ' dup' : m.tagA == 'ПОВТОР' ? ' cdup' : m.tagA == 'сьогодні ще ні' ? ' tgdim' : m.tagA == 'нова країна' ? ' tgnew' : '') +
       '" title="' + h(T(m.tagA)) + '">' +
       h(m.tagA) +
       '</span>'
     : '';
-  var ct = a && b ? a + tg + '  →  ' + b : (a || b) + tg;
+  var ct = a && b ? (S.raw ? b + '  ·  ' + a + tg : a + tg + '  →  ' + b) : (a || b) + tg; // 22.11: «як в ефірі» — країни в порядку тексту (кого, хто)
   if (m.hm) ct += '<span class="hm" title="' + h(T(m.hm)) + '">● ' + h(m.hm) + '</span>'; // ПК: лише «●», текст — підказкою
   var lt = m.ms ? new Date(m.ms).toTimeString().substr(0, 8) : '';
   var hz = String(Math.round(m.hz));

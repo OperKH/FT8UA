@@ -81,6 +81,26 @@ final class AppOpts {
 
     static String[] ints(int... v) { String[] s = new String[v.length]; for (int i = 0; i < v.length; i++) s[i] = String.valueOf(v[i]); return s; }
 
+    /** Розділ «Сповіщення і фон» (винесено з json, межа розміру методу). */
+    static void notifySec(App app, J j) {
+        // ---- Сповіщення і фон
+        j.sec("notify", "Сповіщення і фон", "Звуки, вібрація, екран, фон");
+        j.item("b", "p.phone_alerts", "Сповіщення, коли мене кличуть", "Сповіщення в шторці телефона, навіть коли програма згорнута, і вібрація, якщо її увімкнено. На веб-версію не впливає").v(!"0".equals(app.setting("phone_alerts", "1"))).end();
+        j.item("b", "p.vibrate", "Вібрація", "Коротка вібрація, коли вас кличуть").v(!"0".equals(app.setting("vibrate", "1"))).end();
+        j.item("s", "p.snd_set", "Звуки у веб-версії", "Набір звуків для браузера: виклик, QSO, помилка. На телефоні не звучать").v(app.setting("snd_set", "1"))
+                .opts(new String[]{"0", "1", "2", "3", "4", "5"}, new String[]{"Вимкнено", "Класичний", "Месенджер", "Морзе", "Дзвіночок", "Тихий клік"}).end();
+        j.item("b", "p.web_beep", "Оповіщення у веб-версії", "Звук і спливне повідомлення в браузері, коли вас кличуть і коли QSO записано").v(!"0".equals(app.setting("web_beep", "1"))).end();
+        { // Android: робота у фоні (оптимізація батареї + екрани виробників)
+            Lamp.Health hh = app.pf instanceof Lamp.Health ? (Lamp.Health) app.pf : null;
+            Boolean bg = hh == null ? null : hh.backgroundAllowed();
+            if (bg != null) j.item("bg", "", "Робота у фоні", bg ? "Android дозволив FT8UA працювати у фоні. На Xiaomi, Samsung, Huawei ще перевірте «Без обмежень» / автозапуск — кнопка відкриє потрібний екран"
+                    : "Android обмежує FT8UA у фоні — прийом і автопілот можуть зупинятися, коли екран вимкнено. Натисніть і дозвольте").v(bg ? "дозволено" : "обмежено").end();
+        }
+        j.item("s", "p.idle_off", "Вимикати, якщо нікого не чути", "Програма закриється сама, якщо стільки часу нікого не чути, немає передачі й ви нічого не натискали. За 2 хв — попередження. Не діє з віддаленим доступом").v(app.setting("idle_off", "60"))
+                .opts(ints(0, 30, 60, 180), new String[]{"Ніколи", "Через 30 хв", "Через 1 год (типово)", "Через 3 год"}).end();
+        j.item("b", "p.keep_screen", "Не гасити екран під час роботи", "Поки програма відкрита, екран не гасне. Батарея сідає швидше").v("1".equals(app.setting("keep_screen", "0"))).end();
+    }
+
     /** Змагання — прихований розділ (автор 13.11): відкривається 7 торканнями по «Автопілот» або з «Розробник» → «Показати розділ «Змагання»»; видно й тоді, коли режим змагань увімкнено. */
     static void contestSec(App app, J j) {
         if (!app.qso.contest && !app.contest.unlocked()) return;
@@ -143,8 +163,8 @@ final class AppOpts {
             Rigs.Rig rg = Rigs.byName(app.setting("desk.rig", ""));
             String civ = Integer.toHexString(app.rigCiv(rg)).toUpperCase(Locale.ROOT);
             j.item("cb", "w.civ", "CI-V", null).v(civ.length() < 2 ? "0" + civ : civ).f("v2", String.valueOf(app.rigBaud(rg))).f("hl", HELP.get("civ")).end();
-            List<String> names = new ArrayList<String>();
-            names.add("");
+            if (Rigs.rtsHandshake(rg) && !"RTS".equals(ptt)) j.item("b", "w.rts", "Тримати RTS", "Для трансиверів, які приймають CAT лише з піднятою лінією RTS (меню «CAT RTS»). Не вмикайте, якщо інтерфейс вмикає передачу лінією RTS: трансивер одразу стане на передачу").v("1".equals(app.setting("desk.rts", "0"))).end();
+            List<String> names = new ArrayList<String>(Arrays.asList(""));
             for (Rigs.Rig r : Rigs.all()) if (!r.network()) names.add(r.name);
             String[] lab = names.toArray(new String[0]);
             lab[0] = "Немає";
@@ -171,10 +191,10 @@ final class AppOpts {
         j.item("n", "x.txdelay", "Затр. TX", null).v(app.station.txDelayMs + " мс").f("hl", HELP.get("transDelay")).end();
         j.item("rg", "x.deep", "Декодування", null).v(app.station.deep ? "1" : "0").opts(new String[]{"0", "1"}, new String[]{"Швидке", "Глибоке"}).f("hl", HELP.get("decode")).end();
         j.item("b", "x.autotx", "Автовибір вільної частоти TX", "Програма сама переносить частоту передачі на вільне місце водоспаду").v(!"0".equals(app.setting("auto_txfreq", "1"))).end();
-        j.item("s", "x.slot", "Слот передачі", "Слот 1 — парні 15-секундні цикли, слот 2 — непарні. Коли ви кличете станцію, слот вибирається сам.")
-                .v(String.valueOf(q.mySeq())).opts(new String[]{"0", "1"}, new String[]{"1", "2"}).end();
+        j.item("s", "x.slot", "Слот передачі", "Слот 1 — парні 15-секундні цикли, слот 2 — непарні. Коли ви кличете станцію, слот вибирається сам.").v(String.valueOf(q.mySeq())).opts(new String[]{"0", "1"}, new String[]{"1", "2"}).end();
         j.item("s", "x.txband", "Смуга передачі трансивера", "Частота передачі не виходить за межі фільтра трансивера. Якщо не знаєте — лишіть типову").v(app.setting("tx_band", "0"))
                 .opts(new String[]{"0", "1", "2"}, new String[]{"500–2400 Гц (типово)", "300–2700 Гц (широкий фільтр)", "800–2200 Гц (вузький фільтр)"}).end();
+        j.item("s", "p.msg_raw", "Повідомлення в «Ефірі»", "Зрозумілі: «хто викликає кого». Як в ефірі: текст FT8 без змін — спершу кого кличуть, потім хто кличе").v(app.setting("msg_raw", "0")).opts(new String[]{"0", "1"}, new String[]{"Зрозумілі (типово)", "Як в ефірі"}).end();
         j.item("b", "x.txrx", "Частота TX = RX", "Відповідати на частоті кореспондента. Зазвичай вимкнено: краще передавати на вільному місці").v(q.syncFreq).end();
         // ---- Звук (1.0: Вхід | Вихід · Обробка входу · Підсилення · Розрядність/Частота · Корекція частоти)
         j.sec("sound", "Звук", "Рівень виходу, пристрої");
@@ -258,20 +278,7 @@ final class AppOpts {
             j.item("ct", "x.cont", "Приховані континенти", "Станції цих континентів не показуються в «Ефірі», автопілот їх не кличе. Якщо вони кличуть вас — це видно у «Виклику»")
                     .v(hc.toString()).opts(CONTS, CONT_NAMES).end();
         }
-        // ---- Сповіщення і фон
-        j.sec("notify", "Сповіщення і фон", "Звуки, вібрація, екран, фон");
-        j.item("b", "p.phone_alerts", "Сповіщення, коли мене кличуть", "Сповіщення в шторці телефона, навіть коли програма згорнута, і вібрація, якщо її увімкнено. На веб-версію не впливає").v(!"0".equals(app.setting("phone_alerts", "1"))).end();
-        j.item("b", "p.vibrate", "Вібрація", "Коротка вібрація, коли вас кличуть").v(!"0".equals(app.setting("vibrate", "1"))).end();
-        j.item("s", "p.snd_set", "Звуки у веб-версії", "Набір звуків для браузера: виклик, QSO, помилка. На телефоні не звучать").v(app.setting("snd_set", "1"))
-                .opts(new String[]{"0", "1", "2", "3", "4", "5"}, new String[]{"Вимкнено", "Класичний", "Месенджер", "Морзе", "Дзвіночок", "Тихий клік"}).end();
-        j.item("b", "p.web_beep", "Оповіщення у веб-версії", "Звук і спливне повідомлення в браузері, коли вас кличуть і коли QSO записано").v(!"0".equals(app.setting("web_beep", "1"))).end();
-        { // Android: робота у фоні (оптимізація батареї + екрани виробників)
-            Lamp.Health hh = app.pf instanceof Lamp.Health ? (Lamp.Health) app.pf : null;
-            Boolean bg = hh == null ? null : hh.backgroundAllowed();
-            if (bg != null) j.item("bg", "", "Робота у фоні", bg ? "Android дозволив FT8UA працювати у фоні. На Xiaomi, Samsung, Huawei ще перевірте «Без обмежень» / автозапуск — кнопка відкриє потрібний екран"
-                    : "Android обмежує FT8UA у фоні — прийом і автопілот можуть зупинятися, коли екран вимкнено. Натисніть і дозвольте").v(bg ? "дозволено" : "обмежено").end();
-        }
-        j.item("b", "p.keep_screen", "Не гасити екран під час роботи", "Поки програма відкрита, екран не гасне. Батарея сідає швидше").v("1".equals(app.setting("keep_screen", "0"))).end();
+        notifySec(app, j);
         // ---- Журнал
         j.sec("log", "Журнал", "PSK Reporter, ADI, SWL, підсумок");
         j.item("s", "", "Експорт журналу (ADI)", "Увесь журнал одним файлом ADI у «Завантаження/FT8UA» — для QRZ, LoTW, eQSL, Clublog").f("bl", "Зберегти й поділитися").f("href", "api/log.adi").end();
@@ -469,10 +476,10 @@ final class AppOpts {
     }
 
     /** К2: прості налаштування «p.ключ», які можна змінити командою set (екран, мережа, сайт). Решта — лише своїми командами або на пристрої. */
-    static final Set<String> PSET = new HashSet<String>(Arrays.asList("swr_alarm", "alc_alarm", "in_gain_db", "ap_max_qso", "ap_hours", "ap_cq_limit", "ap_battery",
+    static final Set<String> PSET = new HashSet<String>(Arrays.asList("msg_raw", "swr_alarm", "alc_alarm", "in_gain_db", "ap_max_qso", "ap_hours", "ap_cq_limit", "ap_battery",
             "phone_alerts", "vibrate", "snd_set", "web_beep", "keep_screen", "psk_spot", "adi_backup", "tx_pwr", "my_rig", "my_antenna", "qsl_text", "qsl_call",
             "qsl_name", "qsl_surname", "qsl_nick", "qsl_email", "qsl_site", "qsl_title", "qsl_mail_tpl", "qsl_sign", "qsl_text_style", "qsl_table_style",
-            "qsl_table_tall", "lang", "theme", "upd_auto"));
+            "qsl_table_tall", "lang", "theme", "upd_auto", "idle_off"));
 
     /** Зміна опції; null — ключ не цей. */
     static String set(App app, String k, String v) {
@@ -553,12 +560,12 @@ final class AppOpts {
         if (dv != null && (k.equals("w.civ") || k.equals("w.baud"))) {
             String t = v.trim().toUpperCase(Locale.ROOT);
             if (k.equals("w.civ")) { if (!t.isEmpty() && !t.matches("[0-9A-F]{1,2}")) return App.ok(false, "CI-V: 1–2 шістнадцяткові знаки, напр. A4"); }
-            else if (!t.isEmpty() && !(t.matches("[0-9]{3,6}") && Integer.parseInt(t) >= 300 && Integer.parseInt(t) <= 921600)) return App.ok(false, "Бод: напр. 9600, 19200, 115200");
+            else if (!t.isEmpty() && !(t.matches("[0-9]{3,6}") && Rigs.baudOk(Integer.parseInt(t)))) return App.ok(false, "Бод: лише стандартні — 4800, 9600, 19200, 38400, 57600, 115200…");
             app.set("desk." + k.substring(2), t);
             String r = dv.reopenRig();
             return App.ok(r == null || r.isEmpty(), r == null || r.isEmpty() ? "Трансивер: " + dv.rigStatus() : r);
         }
-        if (dv != null && (k.equals("w.rig") || k.equals("w.port") || k.equals("w.ptt"))) {
+        if (dv != null && (k.equals("w.rig") || k.equals("w.port") || k.equals("w.ptt") || k.equals("w.rts"))) {
             if (k.equals("w.rig")) { app.set("desk.civ", ""); app.set("desk.baud", ""); } // 1.0: адреса й швидкість — типові для нової моделі
             app.set("desk." + k.substring(2), v);
             String r = dv.reopenRig();

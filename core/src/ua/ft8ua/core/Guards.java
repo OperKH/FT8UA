@@ -22,7 +22,7 @@ final class Guards {
     private void stopTx() {
         app.qso.setActivated(false);
         app.station.stopTx();
-        if (app.qso.autopilot) { app.qso.autopilot = false; app.set("autopilot", "0"); }
+        if (app.qso.autopilot) { app.qso.autopilot = false; app.set("autopilot", "0"); app.note("АВТО вимкнено захистом передачі — причину див. у повідомленні"); } // 22.11: причина — в alert/ev того, хто викликав
     }
 
     /** Повідомлення на екран і сповіщення оболонки. */
@@ -32,16 +32,19 @@ final class Guards {
     }
 
 
-    // ---- Сторожа звуку (16.11.2026; тестер UR3AVG: USB-звук відпав під час TX, а CQ ішли наосліп понад годину):
+    // ---- Сторожа звуку (16.11.2026; тестер: USB-звук відпав під час TX, а CQ ішли наосліп понад годину):
     // вхід звуку мовчить > 10 с (раніше дані були) → передачу зупинено, лампа «Звук пропав»; повернувся → повідомлення.
-    long txOnAt;
+    // 22.11 (тестер, SDR Malamute): SDR на час передачі не віддає звук прийому — сторож рвав кожен TX на 11-й с.
+    // Тепер тишу під час TX не рахуємо: 10 с — від кінця передачі (пропаде USB-звук — зупинимо до наступного слота).
+    long txOnAt, txSeenAt;
     boolean audioWarnedLost;
 
     void audioGuard() {
         if (app.dev.active()) { app.audioLost = false; audioWarnedLost = false; return; }
         long la = app.lastAudioAt, now = System.currentTimeMillis();
         if (la == 0) return; // звук ще не з'являвся — звичайне «Немає звуку»
-        boolean lost = now - la > 10000;
+        if (app.station.transmitting()) { txSeenAt = now; return; }
+        boolean lost = now - Math.max(la, txSeenAt) > (app.cycle.ft4() ? 6000 : 10000); // FT4: TX 4,5 с, наступний свій — через 10,5 с
         if (lost) {
             app.audioLost = true;
             boolean tx = app.station.transmitting() || app.qso.activated();
@@ -53,7 +56,7 @@ final class Guards {
         }
     }
 
-    /** Жорсткий ліміт однієї передачі (UR3AVG: 24,9 с): FT8 ≈ 12,6 с, FT4 ≈ 4,5 с; TUNE має власну довжину. */
+    /** Жорсткий ліміт однієї передачі (тестер: 24,9 с): FT8 ≈ 12,6 с, FT4 ≈ 4,5 с; TUNE має власну довжину. */
     void txLimit() {
         if (!app.station.transmitting() || app.station.tuningNow()) { txOnAt = 0; return; }
         long now = System.currentTimeMillis();
@@ -65,6 +68,52 @@ final class Guards {
             Report.ev("TX: обірвано, довше слота (> " + max / 1000 + " с)");
             alert("Передачу обірвано: вона тривала довше слота.");
         }
+    }
+
+    // 22.11 (тестер): лампа «CAT ✓» горіла, хоча трансивер жодного разу не відповів (порт відкрито, команди не доходять).
+    // Тепер — запит частоти після підключення (кожні 5 с, доки не відповість; далі раз на хвилину), не під час передачі.
+    private Object catObj;
+    long catOpenAt;
+    long catProbeAt;
+
+    void catProbe() {
+        ua.ft8ua.core.cat.Cat k = null;
+        try { if (app.pf instanceof App.Devices && !app.dev.active() && !app.setting("desk.rig", "").isEmpty()) k = ((App.Devices) app.pf).cat(); } catch (Throwable ignored) { } // без моделі (лише PTT через RTS/DTR) — не опитуємо
+        long now = System.currentTimeMillis();
+        if (k != catObj) { catObj = k; catOpenAt = now; catProbeAt = now + 2000; }
+        if (k == null || now < catProbeAt || app.station.transmitting()) return;
+        boolean ok = catReplied();
+        catProbeAt = now + (ok ? 60000 : 5000);
+        k.readFreq();
+    }
+
+    /** Трансивер відповів на запит частоти після останнього підключення. */
+    boolean catReplied() {
+        Object o = catObj;
+        return o instanceof ua.ft8ua.core.cat.Cat && ((ua.ft8ua.core.cat.Cat) o).freqAt >= catOpenAt;
+    }
+
+    /** Порт відкрито давно (> 12 с), а трансивер так і не відповів. */
+    boolean catSilent() { return catObj != null && !catReplied() && System.currentTimeMillis() - catOpenAt > 12000; }
+
+    // 23.11 (автор): програму забувають вимкнути — телефони тестерів добами слухали тишу без трансивера (батарея).
+    // Ніхто не чути, немає передачі й дій людини idle_off хв (типово 60) → попередження за 2 хв, далі вимкнення. Віддалений доступ і тестовий ефір — не вимикаємо.
+    long idleFrom, idleWarnAt;
+    boolean idleWarned;
+
+    void idleOff() {
+        long now = System.currentTimeMillis();
+        int min = (int) App.num(app.setting("idle_off", "60"), 60);
+        boolean busy = app.station.transmitting() || app.qso.activated() || app.qso.autopilot || app.dev.active() || app.remote.gate.enabled();
+        if (idleFrom == 0 || busy || min <= 0 || !(app.pf instanceof App.Devices)) { idleFrom = now; idleWarned = false; return; }
+        long last = Math.max(idleFrom, Math.max(app.lastHeardAt, app.lastCmdAt));
+        long left = last + min * 60000L - now;
+        if (left > 120000) { if (idleWarned) idleWarned = false; return; }
+        if (!idleWarned) { idleWarned = true; idleWarnAt = now; alert("FT8UA вимкнеться за 2 хв: " + min + " хв нікого не чути і ніхто не користувався. Щоб залишити — будь-яка дія в програмі"); return; }
+        if (left > 0 || now - idleWarnAt < 120000) return; // 24.11: 2 хв — від самого попередження (після сну ПК інакше вимкнулась би за секунду)
+        idleFrom = now;
+        Report.ev("Автовимкнення: " + min + " хв нікого не чути, без передачі й дій");
+        ((App.Devices) app.pf).quit();
     }
 
     void catGuard() {

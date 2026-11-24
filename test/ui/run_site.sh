@@ -18,7 +18,7 @@ curl -s "$L/api/cmd?c=set&k=x.call&v=UT3UTX" >/dev/null; curl -s "$L/api/cmd?c=s
 curl -s -F "file1=@$V/test/ui/day_test.adi" $L/importLogData >/dev/null; for i in $(seq 1 20); do curl -s $L/api/state | grep -q '"impPct":100' && break; sleep 0.5; done
 
 echo "--- маршрути"
-ok "/ — єдиний екран ua2.html" "$(curl -s $L/)" '<title>FT8UA2.0</title>'
+ok "/ — єдиний екран ua2.html" "$(curl -s $L/)" '<title>FT8UA</title>'
 no "/ — модулі екрана вставлено (без «#include»)" "$(curl -s $L/)" '/\*#include'
 ok "/ — модуль коду на місці" "$(curl -s $L/)" 'function renderOptsWide'
 ok "/ — модуль стилів на місці" "$(curl -s $L/)" '^body.wide #app{$'
@@ -27,7 +27,7 @@ ok "?view=day — одне вікно 2.0" "$(curl -s "$L/?view=day")" 'FT8UA2.0
 ok "старе /app.html → /" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $L/app.html)" '302 .*/$'
 ok "старе api/day.png → /" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $L/api/day.png)" '302 .*/$'
 ok "старе api/today → /" "$(curl -s -o /dev/null -w '%{http_code}' $L/api/today)" '302'
-no "app.html більше не віддається" "$(curl -sL $L/app.html)" '<title>FT8UA</title>'
+no "app.html більше не віддається" "$(curl -s -o /dev/null -w '%{http_code}' $L/app.html)" '200'
 H=$(curl -s -D - -o /dev/null $L/)
 ok "заголовки: CSP" "$H" "Content-Security-Policy: default-src 'self'.*frame-ancestors 'none'"
 ok "заголовки: X-Frame-Options DENY" "$H" 'X-Frame-Options: DENY'
@@ -55,7 +55,7 @@ no "CSP без CDN" "$(curl -s -D - -o /dev/null $L/)" 'jsdelivr'
 echo "--- W1: стиснення і кеш"
 HG=$(curl -s -D - -o /tmp/ft8ua_gz.$$ -H 'Accept-Encoding: gzip' $L/)
 ok "сторінка стиснута gzip" "$HG" 'Content-Encoding: gzip'
-ok "стиснута сторінка розпаковується в ту саму" "$(gunzip -c /tmp/ft8ua_gz.$$ | head -c 4000)" '<title>FT8UA2.0</title>'
+ok "стиснута сторінка розпаковується в ту саму" "$(gunzip -c /tmp/ft8ua_gz.$$ | head -c 4000)" '<title>FT8UA</title>'
 GZ=$(stat -c %s /tmp/ft8ua_gz.$$); RAW=$(curl -s $L/ | wc -c); rm -f /tmp/ft8ua_gz.$$
 ok "gzip менший удвічі ($GZ проти $RAW байт)" "$(( GZ * 2 < RAW ))" '^1$'
 ET=$(echo "$HG" | grep -i '^ETag:' | tr -d '\r' | cut -d' ' -f2)
@@ -111,7 +111,7 @@ curl -s "$L/api/cmd?c=set&k=x.remoteon&v=1" >/dev/null
 for i in $(seq 1 30); do curl -s -X POST --data 'call=UT3UTX&pin=0' $R/login | grep -q "Невірний пароль" && break; sleep 1; done
 H=$(curl -s -D - -o /dev/null -X POST --data 'call=ut3utx&pin=Shack%2B2468' $R/login)
 LOC=$(echo "$H" | grep -i '^Location:' | tr -d '\r' | cut -d' ' -f2); CK=$(echo "$H" | grep -i '^Set-Cookie:' | tr -d '\r' | cut -d' ' -f2 | cut -d';' -f1)
-ok "сайт: / — єдиний екран" "$(curl -s -b "$CK" $R$LOC)" '<title>FT8UA2.0</title>'
+ok "сайт: / — єдиний екран" "$(curl -s -b "$CK" $R$LOC)" '<title>FT8UA</title>'
 HS=$(curl -s -D - -o /dev/null -b "$CK" $R$LOC)
 ok "сайт: CSP і DENY на сторінці станції" "$HS" "Content-Security-Policy: default-src 'self'"
 ok "сайт: HSTS" "$HS" 'Strict-Transport-Security: max-age='
@@ -129,7 +129,7 @@ ok "сайт: передача без дозволу — 403" "$(curl -s -o /dev
 LOC0=$(echo "$LOC" | sed 's#/s/[^/]*/#/#') # К1 (20.11): сесія — токен у шляху /d/<id>/s/<токен>/; без нього — як без входу
 ok "сайт: сесія в шляху, cookie немає" "$LOC $CK" '^/d/[^/]*/s/[A-Za-z0-9_-]*/ $'
 ok "сайт: без входу — 401" "$(curl -s -o /dev/null -w '%{http_code}' ${R}${LOC0}api/state)" '401'
-ok "сайт: сторінка без входу веде на вхід" "$(curl -s ${R}${LOC0})" "location.replace('/')"
+ok "сайт: сторінка без входу веде на вхід" "$(curl -s ${R}${LOC0})" "location.replace('/?e=session')"
 no "сайт: копія налаштувань без секретів" "$(curl -s -b "$CK" ${R}${LOC}api/settings.json)" 'remote_\|qrz_pass'
 kill $SP $RS 2>/dev/null; wait $SP $RS 2>/dev/null; sleep 2
 echo "--- перезапуск станції не викидає з сайту"

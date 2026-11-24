@@ -17,12 +17,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); 
   ok(await p.isVisible('.sh >> text=Станція'), 'Опції: розділ «Станція»');
   ok(await p.isVisible('.helpb >> text=Довідка і звіт'), 'Опції: кнопка «Довідка і звіт»');
   await p.click('.helpb'); await p.waitForTimeout(300);
-  ok(await p.isVisible('#dHelp >> text=Надіслати лог'), 'Звіт: «Надіслати лог»');
-  for (let i = 0; i < 7; i++) await p.click('.ver');
+  ok(await p.isVisible('#dHelp >> text=автоматично'), 'Довідка: перемикач журналу автору');
+  for (let i = 0; i < 7; i++) await p.click('#dHelp .ver');
   await p.waitForTimeout(800);
   ok(await p.isVisible('#dDev.on'), 'Розробник: 7 торкань по версії');
   if (!(await st()).dev) await p.click('#devB .oc.osw');
-  await p.waitForTimeout(800); await p.click('#dDev .a button'); await p.click('#dHelp .ok');
+  await p.waitForTimeout(800); await p.click('#dDev .a button'); await p.evaluate(() => close_());
   ok((await st()).dev === true, 'Тестовий ефір увімкнено');
   await p.click('.nav a[data-s="air"]');
   // чекаємо CQ і кличемо
@@ -30,7 +30,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); 
   for (let i = 0; i < 40; i++) { await p.waitForTimeout(1500); k = await p.evaluate(() => { const r = [...document.querySelectorAll('#listA .m.cq')].find(e => /CQ/.test(e.textContent)); return r && document.querySelectorAll('#listA .m').length > 3 ? r.dataset.k : null; }); if (k) break; }
   ok(!!k, 'Ефір: є рядки CQ');
   const rows = await p.evaluate(() => document.querySelectorAll('#listA .m').length); ok(rows > 3, 'Ефір: рядків ' + rows);
-  ok(await p.evaluate(() => /нова на діапазоні|вже є|сьогодні ще ні/.test(document.getElementById('listA').textContent)), 'Ефір: мітки біля країн');
+  ok(await p.evaluate(() => /нова країна|нова на діапазоні|вже є|сьогодні ще ні/.test(document.getElementById('listA').textContent)), 'Ефір: мітки біля країн');
   await p.screenshot({ path: out + '/e2e_efir.png' });
   const q0 = (await st()).qs;
   await p.evaluate(k => cmd('call', '&k=' + encodeURIComponent(k)), k);

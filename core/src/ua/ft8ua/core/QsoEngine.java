@@ -67,6 +67,7 @@ public final class QsoEngine {
     String target = "CQ";
     float targetHz; int targetSeq, targetSnr;
     int order = 6, mySeq = 0;
+    int txN; // Н7 (23.11): скільки разів поточний крок справді пішов в ефір (пізній клік — 73/RR73 ще не передано, CQ не можна)
     int sentTarget = -100, rcvdTarget = -100, sendReport = 0, receivedReport = 0; boolean gotReport; // В5: рапорт від цілі прийнято
     public int noReplyCount = 0;
     boolean activated = false, freeText = false;
@@ -92,6 +93,8 @@ public final class QsoEngine {
     public synchronized int order() { return order; }
     public synchronized int mySeq() { return mySeq; }
     public synchronized boolean activated() { return activated; }
+    /** QSO триває: передачу ввімкнено, ціль є, кроки 1–5. */
+    public synchronized boolean running() { return activated() && haveTarget() && order <= 5; }
     public synchronized boolean haveTarget() { return target != null && !target.equals("CQ"); }
 
     // ---------------------------------------------------------------- позивні
@@ -158,11 +161,15 @@ public final class QsoEngine {
         if (startTime == 0) startTime = now;
         if (order == 2 || order == 3) sentTarget = targetSnr;
         String t = textFor(order);
+        if (t != null) txN++;
         if (t != null) { if (t.trim().toUpperCase(java.util.Locale.ROOT).startsWith("CQ ")) cqStreak++; else if (t.trim().length() > 0) cqStreak = 0; }
         history.add(new Rx(t, 0, 0, txHz, mySeq, band, false));
         trimHistory();
         return t;
     }
+
+    /** Слот пропущено через запізнення: текст у ефір не пішов (24.11). */
+    synchronized void txSkipped() { if (txN > 0) txN--; }
 
     private void trimHistory() { while (history.size() > 200) history.remove(0); }
 
@@ -170,6 +177,7 @@ public final class QsoEngine {
     void resetReports() { sentTarget = -100; rcvdTarget = -100; sendReport = 0; receivedReport = 0; gotReport = false; } // В5: і запасні, і ознака
 
     void setOrder(int o) {
+        if (o != order) txN = 0;
         order = o;
         if (o == 1) resetReports();
         if (o == 4 || o == 5) updateRecord(o);
@@ -194,7 +202,7 @@ public final class QsoEngine {
         targetSeq = seq;
         targetSnr = snr;
         if (o == -1) { o = Rx.orderOf(extra) + 1; if (o == 6) o = 1; }
-        order = o;
+        order = o; txN = 0;
         if (syncFreq) txHz = targetHz;
         int was = mySeq;
         mySeq = (seq + 1) % 2;
@@ -221,6 +229,13 @@ public final class QsoEngine {
     /** Користувач обрав повідомлення: CQ — крок 1; мені — наступний крок; іншим — крок 1. */
     public synchronized void callStation(Rx m) {
         if (m == null || m.from.isEmpty()) return;
+        if (isMe(m.from)) { // Н1 (23.11): свій рядок у «Виклику» — повторити цей крок тій самій станції (не кликати себе)
+            if (m.isCQ() || m.to.length() < 3) { cq((m.seq + 1) % 2); return; }
+            int ow = m.order();
+            int rp = ow == 2 || ow == 3 ? Rx.reportOf(m.extra) : -100; // 24.11: рапорт — з того рядка; іншій станції не даємо рапорт поточної цілі (0 — regen візьме lastSnr)
+            setTransmit(m.to, txHz, (m.seq + 1) % 2, rp != -100 ? rp : m.to.equals(target) ? targetSnr : 0, ow < 1 || ow > 5 ? 1 : ow, "");
+            return;
+        }
         int o = m.isCQ() ? 1 : isMe(m.to) ? next(m.order()) : 1;
         if (o == 1) resetReports();
         setTransmit(m.from, m.freqHz, m.seq, m.snr, o, m.extra);
@@ -337,7 +352,7 @@ public final class QsoEngine {
         if (msgs == null || msgs.isEmpty()) { silent(seq); return; }
         if (seq == mySeq) return;
         parse(new ArrayList<Rx>(msgs));
-        if (order == 4 && seq != mySeq) {
+        if (order == 4 && seq != mySeq && txN > 0) {
             boolean heard = false;
             for (Rx m : msgs) if (m.from.equals(target) && isMe(m.to)) { heard = true; break; }
             rr73Tick(heard);
@@ -358,7 +373,8 @@ public final class QsoEngine {
     void silent(int seq) {
         if (seq == mySeq) return;
         if (order == 6) return;
-        if (order == 5) { resetToCQ(); return; }
+        if (order == 5) { if (txN > 0) resetToCQ(); return; } // Н7: 73 ще не передано — спершу передати
+        if (order == 4 && txN == 0) return;
         if (order == 4 && rr73Tick(false)) return;
         noReplyCount++;
         if (lim() > 0 && noReplyCount > lim()) {
@@ -391,39 +407,11 @@ public final class QsoEngine {
         return -1;
     }
 
-    /**
-     * B2: ціль цього циклу почала або веде QSO з іншою станцією (локатор, рапорт, R+рапорт — не нам), а нам не відповіла.
-     * RR73/73 іншому — це кінець чужого QSO (ціль може прийти до нас), CQ — не QSO: тоді null.
-     */
-    String targetBusyWith(List<Rx> msgs) {
-        String other = null;
-        for (Rx m : msgs) {
-            if (m.seq == mySeq || !fromTarget(m.from, target)) continue;
-            if (isMe(m.to)) return null; // нам теж відповідає — не відпускаємо
-            if (m.isCQ() || m.to.length() < 3) continue;
-            int o = m.order();
-            if (o >= 1 && o <= 3) other = m.to;
-        }
-        return other;
-    }
-
-    /** 0 — ціль кличе мене; 1 — від цілі нічого; >1 — ціль кличе інших. */
-    int targetCallsMe(List<Rx> msgs) {
-        int n = 1;
-        for (int i = msgs.size() - 1; i >= 0; i--) {
-            Rx m = msgs.get(i);
-            if (m.seq == mySeq) continue;
-            if (isMe(m.to) && fromTarget(m.from, target)) return 0;
-            if (fromTarget(m.from, target)) n++;
-        }
-        return n;
-    }
-
     void parse(List<Rx> msgs) {
         if (myCall.length() < 3 || msgs.isEmpty()) return;
         if (msgs.get(0).seq == mySeq) return;
         if (autopilot && haveTarget() && order >= 1 && order <= 4) { // B2: ціль почала QSO з іншим — одразу відпустити (не чекати ліміту викликів)
-            String other = targetBusyWith(msgs);
+            String other = QsoScan.busyWith(this, msgs);
             if (other != null) {
                 Report.ev("Автопілот: " + target + " працює з " + other + " — відпускаю");
                 if (!newTarget(msgs)) resetToCQ();
@@ -434,9 +422,9 @@ public final class QsoEngine {
         if (newOrder != -1) theyRepeat = newOrder + 1 == order && order >= 2 && order <= 4 ? theyRepeat + 1 : 0; // B7: прислав те саме, що й минулого разу
         if (newOrder != -1) noReplyCount = 0;
         updateRecord(newOrder);
-        if (newOrder == 5 || (order == 5 && newOrder == -1)
+        if (newOrder == 5 || (order == 5 && newOrder == -1 && txN > 0)
                 || (order == 4 && lim() > 0 && noReplyCount > lim() * 2)
-                || (order == 4 && targetCallsMe(msgs) > 1)
+                || (order == 4 && QsoScan.callsMe(this, msgs) > 1)
                 || (order == 4 && lim() == 0 && noReplyCount > 20)) {
             resetToCQ();
             callsMe(msgs);

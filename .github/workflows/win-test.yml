@@ -1,0 +1,65 @@
+# Перевірка установника на справжній Windows: 0.1.5 з сайту → оновлення зібраним setup.exe → вікно, дані, тестовий ефір, вихід хрестиком, видалення. Вручну.
+name: Windows test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis > /dev/null
+      - run: JDK=$JAVA_HOME bash tools/pack_windows.sh | tail -3
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: "desk/out/windows/*-setup.exe", if-no-files-found: error }
+  test:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022]
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: setup, path: new }
+      - name: 0.1.5 → 0.1.6, вікно, тестовий ефір, вихід, видалення
+        run: |
+          $ErrorActionPreference = 'Stop'; $U = 'http://127.0.0.1:7051'; $bad = 0
+          function Bad($m) { Write-Host "::error::$m"; $script:bad++ }
+          function Wait-Api { for ($i = 0; $i -lt 60; $i++) { try { return (Invoke-RestMethod "$U/api/state" -TimeoutSec 3) } catch { Start-Sleep 1 } }; return $null }
+          function Shot($f) { try { Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $m.Save($f) } catch { Write-Host "shot: $_" } }
+          $dir = "$env:ProgramFiles\FT8UA"
+          function Run-App($log) { Start-Process "$dir\runtime\bin\FT8UA.exe" -ArgumentList '--enable-native-access=ALL-UNNAMED', '-jar', "`"$dir\ft8ua.jar`"" -WorkingDirectory $dir -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru }
+          Invoke-WebRequest 'https://ft8ua.uaro.org.ua/update/files/FT8UA-0.1.5-setup.exe' -OutFile old.exe
+          Start-Process .\old.exe -ArgumentList '/S' -Wait; Get-ChildItem $dir | Select-Object Name, Length | Out-Host
+          $p = Run-App run0.log; $s = Wait-Api; Write-Host "стара: $($s.ver)"; if ($s.ver -ne '0.1.5') { Bad 'стара 0.1.5 не запустилась' }
+          curl.exe -s "$U/api/cmd?c=set&k=x.call&v=UT0TST"; Start-Sleep 5
+          Stop-Process -Id $p.Id -Force; Start-Sleep 3
+          $n = (Get-ChildItem -Recurse new -Filter *-setup.exe)[0].FullName
+          $x = Start-Process $n -ArgumentList '/S' -Wait -PassThru; Write-Host "установник: код $($x.ExitCode)"; if ($x.ExitCode -ne 0) { Bad 'оновлення установником' }
+          $sw = [Diagnostics.Stopwatch]::StartNew(); $p = Run-App run1.log; $s = Wait-Api; Write-Host "нова: $($s.ver), запуск $($sw.Elapsed.TotalSeconds) с"
+          if ($s.ver -ne '0.1.6') { Bad "версія $($s.ver)" }
+          $raw = (Invoke-WebRequest "$U/api/opts").Content; if ($raw -match 'UT0TST') { Write-Host 'дані після оновлення: є' } else { Bad 'позивний після оновлення втрачено' }
+          Start-Sleep 12; $p.Refresh(); Write-Host "вікно: '$($p.MainWindowTitle)'"; if ($p.MainWindowTitle -notmatch 'FT8UA') { Bad 'вікна немає' }
+          Shot shot1.png
+          python tools/air_test.py $U 2; if ($LASTEXITCODE -ne 0) { Bad 'тестовий ефір' }
+          Shot shot2.png
+          $p.Refresh(); $mem = [int]($p.WorkingSet64 / 1MB); Write-Host "пам'ять $mem МБ"
+          $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(20000)) { Bad 'хрестик не вимкнув програму'; Shot shot3.png; Stop-Process -Id $p.Id -Force } else { Write-Host 'хрестик: вихід' }
+          Get-Content run1.log, run1.log.err -ErrorAction SilentlyContinue | Select-Object -Last 30 | Out-Host
+          if (Get-ChildItem $dir, . -Recurse -Filter 'hs_err*' -ErrorAction SilentlyContinue) { Bad 'hs_err — падіння JVM' }
+          Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 8
+          if (Test-Path "$dir\ft8ua.jar") { Bad 'видалення: файли лишились' } else { Write-Host 'видалення: чисто' }
+          if ($bad) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.os }}", path: "shot*.png", if-no-files-found: ignore }

@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { close_(); qslPreview(); }); await p.waitForTimeout(1500);
   ok('QSL без шаблону — вибір «Вибрати зараз / Готовий фон»', await p.evaluate(() => $('dQnt').classList.contains('on')));
   await p.evaluate(() => $('qnBg').click()); await p.waitForTimeout(2500);
-  ok('готові фони: 20 варіантів', await p.evaluate(() => document.querySelectorAll('#qbG canvas').length === 20));
+  ok('готові фони: усі варіанти', await p.evaluate(() => document.querySelectorAll('#qbG canvas').length === QBG.PRE.length));
   await p.evaluate(() => document.querySelectorAll('#qbG canvas')[3].click()); await p.waitForTimeout(2500);
   ok('QSL-картка 1800×1200 з таблицею', await p.evaluate(() => $('dQsl').classList.contains('on') && QCV.width === 1800 && QCV.height === 1200));
   const qs = await p.evaluate(() => new Promise(res => { QCV.toBlob(bl => { var x = new XMLHttpRequest(); x.open('POST', 'api/img?name=' + encodeURIComponent(QNAME)); x.onload = () => res(x.responseText); x.send(bl) }, 'image/jpeg', 0.9) }));

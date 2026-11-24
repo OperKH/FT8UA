@@ -171,6 +171,13 @@ public final class MainActivity extends Activity {
         h.postDelayed(new Runnable() { public void run() { loadWhenReady(n + 1); } }, 200);
     }
 
+    /** Справжнє ім'я збереженого файлу (Android додає « (1)», якщо ім'я зайняте). */
+    String nameOf(Uri u, String fn) {
+        try (android.database.Cursor q = getContentResolver().query(u, new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+            return q != null && q.moveToFirst() ? q.getString(0) : fn;
+        } catch (Throwable e) { return fn; }
+    }
+
     /** Завантаження з локального сервера (журнал ADI тощо) — у «Завантаження/FT8UA». */
     void download(final String url, final String cd) {
         new Thread(new Runnable() {
@@ -196,7 +203,12 @@ public final class MainActivity extends Activity {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, fn);
                     v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/FT8UA");
-                    u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    try { u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v); }
+                    catch (IllegalStateException e) { // 24.11: «Failed to build unique file» — 32 копії з таким ім'ям уже є
+                        int dot = fn.lastIndexOf('.');
+                        v.put(MediaStore.MediaColumns.DISPLAY_NAME, (dot < 0 ? fn : fn.substring(0, dot)) + new java.text.SimpleDateFormat("_yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(new java.util.Date()) + (dot < 0 ? "" : fn.substring(dot)));
+                        u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    }
                     if (u == null) throw new java.io.IOException("немає доступу до «Завантажень»");
                     o = getContentResolver().openOutputStream(u);
                     if (o == null) throw new java.io.IOException("немає доступу до файлу");
@@ -206,7 +218,7 @@ public final class MainActivity extends Activity {
                     o.close();
                     o = null;
                     ok = true;
-                    msg = "Збережено: Завантаження/FT8UA/" + fn;
+                    msg = "Збережено: Завантаження/FT8UA/" + nameOf(u, fn);
                     if (fn.startsWith("ft8ua2_zvit")) { shareToTelegram(u); msg = null; }
                 } catch (Throwable e) {
                     msg = "Не вдалося зберегти: " + e.getMessage();
@@ -246,10 +258,15 @@ public final class MainActivity extends Activity {
        після повернення перевіряємо, що сторінка жива (є розмітка екрана), інакше — перезавантажуємо */
     int reloads;
 
-    @Override protected void onPause() { super.onPause(); reloads = 0; try { if (wv != null) wv.onPause(); } catch (Throwable e) { ua.ft8ua.core.Report.err("WebView onPause", e); } }
+    /** Екран програми видно. */
+    static volatile boolean shown;
+    @Override protected void onPause() { super.onPause(); shown = false; reloads = 0; try { if (wv != null) wv.onPause(); } catch (Throwable e) { ua.ft8ua.core.Report.err("WebView onPause", e); } }
 
     @Override protected void onResume() {
         super.onResume();
+        shown = true;
+        Ft8Service sv = Ft8Service.self;
+        if (sv != null && sv.app != null) sv.app.touched(); // 24.11: відкрив програму — автовимкнення відкладено
         try { if (wv != null) { wv.onResume(); wv.resumeTimers(); } } catch (Throwable e) { ua.ft8ua.core.Report.err("WebView onResume", e); }
         h.postDelayed(new Runnable() { public void run() { pageAlive(0); } }, 600);
     }

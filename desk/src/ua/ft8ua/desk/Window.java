@@ -31,11 +31,8 @@ final class Window {
 
     /** Системний браузер за замовчуванням (не конкретний msedge/chrome). */
     static boolean browse(String url) {
-        try { if (java.awt.Desktop.isDesktopSupported()) { java.awt.Desktop.getDesktop().browse(new java.net.URI(url)); return true; } } catch (Throwable e) { System.out.println("Браузер: " + e); }
-        try {
-            new ProcessBuilder(WinLook.WIN ? new String[] { "rundll32", "url.dll,FileProtocolHandler", url } : new String[] { "xdg-open", url }).start();
-            return true;
-        } catch (Throwable e) { System.out.println("Браузер: " + e); return false; }
+        if (!WinLook.MAC) try { if (java.awt.Desktop.isDesktopSupported()) { java.awt.Desktop.getDesktop().browse(new java.net.URI(url)); return true; } } catch (Throwable e) { System.out.println("Браузер: " + e); }
+        return WinLook.openUrl(url);
     }
 
     /** Windows без вікна WebView2: зрозуміле повідомлення й завантаження Runtime на «Так». */
@@ -60,7 +57,7 @@ final class Window {
             final Webview w = current;
             if (w == null) { if (!shown) OPEN.release(); return; }
             try {
-                w.dispatch(new Runnable() { public void run() { if (WinLook.WIN) WinLook.front(w.nativeWindowPointer()); else LinuxTray.show(w.nativeWindowPointer()); } });
+                w.dispatch(new Runnable() { public void run() { if (WinLook.WIN) WinLook.front(w.nativeWindowPointer()); else if (!WinLook.MAC) LinuxTray.show(w.nativeWindowPointer()); } });
             } catch (Throwable e) { System.out.println("Вікно поверх: " + e); }
         }
     }
@@ -125,6 +122,8 @@ final class Window {
             shown = false;
             if (!tray) { if (!wv) sleepUntil(until); return; }
             if (System.currentTimeMillis() >= until) return;
+            if (wv && !Tray.busy()) return; // 23.11: хрестик вимикає (тестер не знайшов, як закрити програму в треї)
+            if (wv && WinLook.msgBox(Tray.en() ? "Transmit or autopilot is on.\n\nYes — quit FT8UA.\nNo — keep running in the tray." : "Увімкнено передачу або автопілот.\n\nТак — вимкнути FT8UA.\nНі — працювати далі у треї.", "FT8UA", 0x4 | 0x30) != 7) return; // MB_YESNO | MB_ICONWARNING; 7 — «Ні»
             if (wv) Tray.hidden(); // режим браузера: вікна не було — «сховано в трей» не кажемо
             try { while (!OPEN.tryAcquire(500, java.util.concurrent.TimeUnit.MILLISECONDS)) if (System.currentTimeMillis() >= until) return; }
             catch (InterruptedException e) { return; }
@@ -159,7 +158,8 @@ final class Window {
     /** Одне вікно до його закриття; false — WebView недоступний (тоді відкрито браузер). */
     private static boolean window(String url, long until, Runnable quit) {
         try {
-            final int w = 1280, h = 820;
+            int[] mac = WinLook.MAC ? MacApp.screen() : null; // AWT на macOS вимкнено — розмір екрана від системи
+            final int w = mac == null ? 1280 : Math.min(1280, mac[0]), h = mac == null ? 820 : Math.min(820, mac[1] - 130); // меню, заголовок, Dock
             WinLook.appId(); // до створення вікна: панель завдань групує як FT8UA, а не java/javaw
             final Webview wv = Webview.builder().title("FT8UA " + ua.ft8ua.core.App.VERSION).width(w).height(h).enableDeveloperTools(false).shutdownHook(false).build(); // адреса — після setInitScript/bind (діють лише на наступні переходи)
             if (WinLook.WIN) {
@@ -168,7 +168,8 @@ final class Window {
                 WinLook.caption(hwnd, true);
                 wv.bind("ft8uaTheme", a -> { WinLook.caption(hwnd, !a.contains("pole")); return ""; }); // ua2_desk.js: тема інтерфейсу змінилась
             }
-            if (!WinLook.WIN) LinuxTray.attach(wv.nativeWindowPointer(), quit);
+            if (!WinLook.WIN && !WinLook.MAC) LinuxTray.attach(wv.nativeWindowPointer(), quit); // macOS: хрестик закриває вікно (без трею)
+            if (WinLook.MAC) MacApp.attach(Tray.en(), quit);
             String js = deskJs();
             if (KEY != null) js = "window.FT8UA_KEY=\"" + KEY + "\";" + (js == null ? "" : js); // 21.11 (2а): ключ власника — лише цьому вікну
             if (js != null) wv.setInitScript(js); // вікно ПК — програма, а не браузер (лише тут; телефон і сайт без змін)

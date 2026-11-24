@@ -24,11 +24,12 @@ public class ImportTest {
         s.append(t("CALL", "X") + t("QSO_DATE", "2") + "<EOR>\n"); // сміття
         s.append(t("CALL", "JA2BB") + t("QSO_DATE", "20261109") + t("TIME_ON", "121212") + t("MODE", "FT8") + t("STATION_CALLSIGN", "US2YW") + "<EOR>\n"); // інша станція
         s.append(t("CALL", "G4ABC") + t("QSO_DATE", "20261109") + t("TIME_ON", "131313") + t("MODE", "FT8") + t("STATION_CALLSIGN", "UT3UTX/P") + t("DXCC", "223") + t("LOTW_QSL_RCVD", "Y") + "<EOR>\n");
+        s.append(t("CALL", "F5XYZ") + t("QSO_DATE", "20261109") + t("TIME_ON", "141414") + t("MODE", "FT8") + t("OPERATOR", "SERHII") + "<EOR>\n"); // ім'я в OPERATOR — не чужий журнал (тестер)
         File f1 = new File(dir, "edge.adi");
         Files.write(f1.toPath(), s.toString().getBytes(StandardCharsets.UTF_8));
         AdiImport.Result r = new AdiImport(db, ls, "UT3UTX", 1L).run(f1, null);
         System.out.println("  граничні: " + r);
-        c("граничні: нових 5, помилок 2 (сміття + інша станція US2YW)", r.added == 5 && r.errors == 2 && r.foreign == 1 && "US2YW".equals(r.foreignCall));
+        c("граничні: нових 6, помилок 2 (сміття + інша станція US2YW); OPERATOR=SERHII — свій", r.added == 6 && r.errors == 2 && r.foreign == 1 && "US2YW".equals(r.foreignCall));
         List<Object[]> q = db.query("SELECT call, mode, band, time_on, comment, dxcc, lotw_rcvd FROM qso ORDER BY id");
         c("MFSK+FT4 → FT4, «20M» → 20m", "FT4".equals(q.get(0)[1]) && "20m".equals(q.get(0)[2]));
         c("USB → SSB, 18m на 18,0956 МГц → 17m, HHMM → HHMM00", "SSB".equals(q.get(1)[1]) && "17m".equals(q.get(1)[2]) && "041800".equals(q.get(1)[3]));
@@ -38,7 +39,7 @@ public class ImportTest {
         String s2 = s.toString().replace(t("QSL_RCVD", "N"), t("QSL_RCVD", "Y")).replace(t("TIME_ON", "0418"), t("TIME_ON", "0418"));
         Files.write(f1.toPath(), s2.getBytes(StandardCharsets.UTF_8));
         AdiImport.Result r2 = new AdiImport(db, ls, "UT3UTX", 2L).run(f1, null);
-        c("повторний імпорт: 0 нових, 1 оновлено (QSL), HHMM збігся з наявним: " + r2, r2.added == 0 && r2.updated == 1 && ls.count(false) == 5);
+        c("повторний імпорт: 0 нових, 1 оновлено (QSL), HHMM збігся з наявним: " + r2, r2.added == 0 && r2.updated == 1 && ls.count(false) == 6);
         // cp1251
         File f2 = new File(dir, "cp1251.adi");
         Files.write(f2.toPath(), (t("CALL", "UT5UDX") + t("QSO_DATE", "20261108") + t("TIME_ON", "090000") + t("MODE", "SSB") + t("NAME", "Олег") + t("COMMENT", "Київ") + "<EOR>\n").getBytes("windows-1251"));

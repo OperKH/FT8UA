@@ -25,7 +25,7 @@ C=$(mktemp -d "${TMPDIR:-/tmp}/ft8ua_desk.XXXXXX"); trap 'rm -rf "$C"' EXIT
 if [ $CHECK = 1 ]; then echo "ПК: компіляція OK (jar не збирався)"; exit 0; fi
 
 # спільні файли — лише з репозиторію: assets/ і web/ (єдиний екран ua2.html) → ресурси /web/ у jar
-mkdir -p "$C/web" && find "$V/assets" -maxdepth 1 -type f -exec cp -t "$C/web/" {} + && cp "$V"/web/* "$C/web/"  # лише файли: assets/logo, assets/tg — джерела, не ресурси
+mkdir -p "$C/web" && find "$V/assets" -maxdepth 1 -type f -exec cp {} "$C/web/" \; && cp "$V"/web/* "$C/web/"  # лише файли: assets/logo, assets/tg — джерела, не ресурси
 # libwebview.so під webkit2gtk-4.1 (Ubuntu 24.04+) — перекриває старішу з avaje-webview (desk/linux/native/build_webview.sh)
 cp -r "$V/desk/linux/native/io" "$C/"
 # вікно ПК: значок (Windows) і поведінка програми, а не браузера (Window.deskJs)
