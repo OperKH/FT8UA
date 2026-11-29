@@ -3,10 +3,10 @@ const pw = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.resolve(__dirname, '..'), OUT = path.join(R, 'docs/vypusky/tg/0.1.7.png');
 const logo = fs.readFileSync(path.join(R, 'assets/logo/ft8ua_znachok.svg'), 'utf8').replace(/<svg /, '<svg class="logo" ');
 const C = [
-  ['CAT', '#5BA4F0', ['Hamlib rigctld (Windows, Linux, macOS)', 'OmniRig (Windows)', '«Тест CAT» сам підбирає швидкість', 'Icom: адреса CI-V з відповіді', 'Новий: ICOM IC-821']],
+  ['CAT', '#5BA4F0', ['Hamlib rigctld — і на телефоні (через мережу)', 'OmniRig (Windows)', '«Тест CAT» сам підбирає швидкість', 'Icom: адреса CI-V з відповіді', 'Новий: ICOM IC-821']],
   ['Для SDR', '#F2C12E', ['Своя смуга TX: 100–3000 Гц', 'Прийом від 100 Гц', 'Звук: трансивер окремо від HDMI', 'Модель сама ставить CAT і порт']],
-  ['QSO і ефір', '#4CC38A', ['«Після QSO»: далі CQ або стоп', 'Рівно N викликів, видно «k/N»', 'Підказка, якщо вас ніхто не чує', 'Копія позивного правою кнопкою', 'Фільтр: кілька країн підряд']],
-  ['Установка', '#E58BB5', ['Windows: вибір теки', 'Android: USB-дозвіл запам’ятовується', 'Android: попередження про мікрофон', 'macOS: вікно відкривається з Finder']],
+  ['Однаково всюди', '#4CC38A', ['ПК: USB-GPS — час і локатор', 'ПК: сповіщення, коли кличуть', 'Ноутбук: стоп АВТО при низькому заряді', 'Телефон: звуки програми, тема системи', 'Cabrillo — файлом на всіх']],
+  ['QSO і установка', '#E58BB5', ['«Після QSO»: далі CQ або стоп', 'Рівно N викликів, видно «k/N»', 'Фільтр: кілька країн підряд', 'Windows: вибір теки', 'macOS: показує нову версію']],
 ];
 const html = `<!doctype html><html lang=uk><meta charset=utf-8><style>
 *{box-sizing:border-box;margin:0}
@@ -25,7 +25,7 @@ li:before{content:'';position:absolute;left:0;top:10px;width:12px;height:12px;bo
 <h1>0.1.7</h1><div class=sub>29 листопада 2026 · що нового</div>
 <div class=g>${C.map(c => `<div class=c style="--c:${c[1]}"><div class=t style="color:${c[1]}">${c[0]}</div><ul>${c[2].map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
 <div class=w style="border-color:#F48FB1;background:#2A1A22"><b style="color:#F48FB1">Підтримати розробку:</b> Опції → «Підтримати розробку FT8UA» — банка monobank. Дякуємо!</div>
-<div class="w m"><b>macOS — тестова збірка.</b> Apple Silicon і Intel, окремі файли. Без підпису Apple: перший запуск — Системні параметри → Конфіденційність і безпека → «Все одно відкрити». Без автооновлення.</div>
+<div class="w m"><b>macOS — тестова збірка.</b> Apple Silicon і Intel, окремі файли. Без підпису Apple: перший запуск — Системні параметри → Конфіденційність і безпека → «Все одно відкрити». Нову версію програма покаже, .dmg ставиться вручну.</div>
 <div class=f><span>Android · Windows · Linux · macOS (тест)<br><small style="font-size:21px;color:#A6AEB8">Відкритий код: github.com/uaro-radio/FT8UA</small></span><b>ft8ua.uaro.org.ua</b></div></html>`;
 (async () => { const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: 1080, height: 1350 } }); await p.setContent(html);
   console.log(await p.evaluate(() => document.documentElement.scrollHeight)); await p.screenshot({ path: OUT }); await b.close(); console.log(OUT); })();

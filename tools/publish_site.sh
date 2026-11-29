@@ -88,10 +88,28 @@ else echo "✗ немає приміток: аргумент, $SRC/NOTES.md аб
 [ "$(grep -c '^- ' "$NOTES")" -gt 0 ] || { echo "✗ у примітках немає пунктів"; exit 1; }
 
 # 1. файли на сервер (тимчасова тека, читається службою)
-ssh "${O[@]}" $H "rm -rf $ST && mkdir -m 755 $ST"
+# 29.11: з докачуванням — обрив SSH (повільний канал до сайту) не починає все спочатку: кожен файл доливається з місця обриву,
+# до 30 спроб; що вже лежить у теці від попереднього запуску — теж докачується. Цілість — SHA-256 нижче.
+ssh "${O[@]}" $H "mkdir -p -m 755 $ST"
 UP=(); for x in $APK $EXE $ZIP $TGZ $DMG; do UP+=("$SRC/$x"); done; [ -n "${JP:-}" ] && UP+=("$JP")
-scp "${O[@]}" -q "${UP[@]}" "$NOTES" "$H:$ST/"
+KEEP=$(for f in "${UP[@]}" "$NOTES"; do basename "$f"; done | tr '\n' ' ')
+ssh "${O[@]}" $H "cd $ST && for f in *; do case \" $KEEP \" in *\" \$f \"*) ;; *) rm -f -- \"\$f\";; esac; done" 2>/dev/null || true
+upload() { for f in "${UP[@]}" "$NOTES"; do
+  n=$(basename "$f"); want=$(stat -c %s "$f"); k=0
+  while :; do
+    have=$(ssh "${O[@]}" $H "stat -c %s $ST/$n 2>/dev/null || echo 0" 2>/dev/null) || have=-1
+    [ "$have" = "$want" ] && break
+    if [ "$have" -gt "$want" ] 2>/dev/null; then ssh "${O[@]}" $H "rm -f $ST/$n"; have=0; fi
+    k=$((k + 1)); [ $k -gt 30 ] && { echo "✗ не вдалося залити $n"; exit 1; }
+    [ "$have" -ge 0 ] 2>/dev/null && { [ "$have" -gt 0 ] && echo "  $n: докачую з $((have / 1048576)) МБ"; tail -c +$((have + 1)) "$f" | ssh "${O[@]}" $H "cat >> $ST/$n" || sleep 10; } || sleep 10
+  done
+  echo "  ✓ $n"
+done; }
+upload
 L=$(cd "$SRC" && sha256sum $APK $EXE $ZIP $TGZ $DMG; if [ -n "${JP:-}" ]; then cd "$(dirname "$JP")" && sha256sum "$JAR"; fi)
+# 29.11: файл не збігся (після обриву старий запис на сервері міг дописувати паралельно) — лише його заново, один раз
+BAD=$(echo "$L" | ssh "${O[@]}" $H "cd $ST && chmod 644 * && sha256sum -c - 2>/dev/null | sed -n 's/: FAILED.*//p'") || true
+if [ -n "$BAD" ]; then echo "  пошкоджено: $BAD — заливаю заново"; ssh "${O[@]}" $H "cd $ST && rm -f $BAD"; upload; fi
 echo "$L" | ssh "${O[@]}" $H "cd $ST && chmod 644 * && sha256sum --quiet -c -" || { echo "✗ копія на сервері пошкоджена"; exit 1; }
 echo "Скопійовано на сервер, SHA-256 ✓"
 
