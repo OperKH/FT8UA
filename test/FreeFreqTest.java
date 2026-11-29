@@ -66,6 +66,22 @@ public class FreeFreqTest {
         int[] band = {500, 2400};
         check("найближче вільне: 1500 при сигналах 1500/1520 → 1440", TxFreq.best(new float[]{1500, 1520}, band, 1500, true) == 1440, TxFreq.best(new float[]{1500, 1520}, band, 1500, true));
         check("усе зайнято — −1", TxFreq.best(full, band, 1500, true) < 0, TxFreq.best(full, band, 1500, true));
+        // 0.1.7 (Б7): перенесення з-поза смуги — зрозуміле повідомлення
+        app.set("tx_band", "0"); app.txf.move(295, 770);
+        check("295 Гц поза смугою → повідомлення «перенесено на 770»", app.noteText.equals("Частота TX 295 Гц поза смугою 500–2400 Гц — перенесено на 770 Гц"), app.noteText);
+        String was = app.noteText; app.txf.move(1200, 1500);
+        check("перенесення в межах смуги — без повідомлення", app.noteText.equals(was), app.noteText);
+        // 29.11 (тестер, SDR): своя смуга TX через Опції
+        AppOpts.setTable(app, "x.txband", "3"); AppOpts.setTable(app, "x.txlo", "150"); String r = AppOpts.setTable(app, "x.txhi", "2950");
+        check("своя смуга 150–2950", Arrays.equals(app.txf.band(), new int[]{150, 2950}) && r.contains("150–2950"), Arrays.toString(app.txf.band()) + " " + r);
+        check("своя: 2700 Гц у смузі", !app.txf.outOfBand(2700), "поза");
+        r = AppOpts.setTable(app, "x.txlo", "2900");
+        check("межі ближче 100 Гц → типова 500–2400 і пояснення", Arrays.equals(app.txf.band(), new int[]{500, 2400}) && r.contains("діє 500–2400"), Arrays.toString(app.txf.band()) + " " + r);
+        check("TX до > 3000 — відмова", AppOpts.setTable(app, "x.txhi", "3500").contains("false"), "прийнято");
+        AppOpts.setTable(app, "x.rxwide", "1");
+        check("«Прийом від 100 Гц» → декодер 100", app.station.rxLo == 100, app.station.rxLo);
+        AppOpts.setTable(app, "x.rxwide", "0"); AppOpts.setTable(app, "x.txband", "0");
+        check("типові: прийом 200, TX 500–2400", app.station.rxLo == 200 && Arrays.equals(app.txf.band(), new int[]{500, 2400}), app.station.rxLo);
         System.out.println(fails == 0 ? "ВІЛЬНА ЧАСТОТА: УСІ " + n + " ПЕРЕВІРОК ЗЕЛЕНІ" : "ВІЛЬНА ЧАСТОТА: ПРОВАЛЕНО " + fails + " з " + n);
         System.exit(fails == 0 ? 0 : 1);
     }

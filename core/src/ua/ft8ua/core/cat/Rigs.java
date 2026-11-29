@@ -2,7 +2,7 @@ package ua.ft8ua.core.cat;
 
 import java.util.*;
 
-/** Таблиця моделей трансиверів (88): назва, адреса CI-V, швидкість порту, набір команд {@link Cat}. Швидкість 0 — мережеве з'єднання. */
+/** Таблиця моделей трансиверів (91, з OmniRig і rigctld): назва, адреса CI-V, швидкість порту, набір команд {@link Cat}. Швидкість 0 — мережеве з'єднання. */
 public final class Rigs {
     private Rigs() { }
 
@@ -42,6 +42,7 @@ public final class Rigs {
         new Rig("ICOM IC-756PRO3", 0x6E, 19200, 22),
         new Rig("ICOM IC-756PRO3 (загальний протокол ICOM)", 0x6E, 19200, 0),
         new Rig("ICOM IC-775", 0x46, 19200, 0),
+        new Rig("ICOM IC-821 / IC-821H", 0x4C, 1200, 23), // 25.11 (тестер): CI-V 4C, 1200 — заводська швидкість; PTT командою немає
         new Rig("ICOM IC-905", 0xAC, 115200, 0),
         new Rig("ICOM IC-910H", 0x60, 19200, 0),
         new Rig("ICOM IC-7000", 0x70, 19200, 0),
@@ -114,9 +115,25 @@ public final class Rigs {
         new Rig("Wolf / Wolf-2 / Wolf Mini (власний протокол · DIG-U)", 0x00, 4800, 15),
         new Rig("Wolf / Wolf-2 / Wolf Mini (власний протокол · USB)", 0x00, 4800, 16),
         new Rig("Wolf-Lite (FT-450 · PTT через RTS)", 0x00, 4800, 4),
+        new Rig("Hamlib rigctld", 0x00, 0, 25), // 0.1.7: TCP 127.0.0.1:4532; модель і порт — у rigctld; у списку лише, якщо rigctld слухає
+        new Rig("OmniRig (Windows)", 0x00, 0, 24), // 0.1.7: без порту й швидкості — трансивер налаштовано в самому OmniRig; у списку лише, якщо OmniRig встановлено
     };
 
     public static List<Rig> all() { return Collections.unmodifiableList(Arrays.asList(ALL)); }
+
+    /** 0.1.7 (А2): моделі CI-V з типовою адресою c, через кому (до двох) — «це адреса IC-7300MK2»; "" — немає. */
+    public static String byCiv(int c) {
+        StringBuilder b = new StringBuilder(); int n = 0;
+        for (Rig r : ALL) if (r.civ == c && c != 0 && r.set == 0 && n < 2) { b.append(n++ > 0 ? ", " : "").append(r.name.replace("ICOM ", "")); }
+        return b.toString();
+    }
+
+    /** 0.1.7: «OmniRig 1 — …» у списку портів ПК (DeskSerial: лише Windows і лише якщо OmniRig встановлено). */
+    public static boolean isOmni(String port) { return port != null && port.startsWith("OmniRig "); }
+    /** 0.1.7: «rigctld 127.0.0.1:4532 — Hamlib» (ПК, якщо rigctld слухає). */
+    public static boolean isRigctl(String port) { return port != null && port.startsWith("rigctld "); }
+    /** Модель, якою керує міст (OmniRig, rigctld), — не кабельна: без швидкості й CI-V. */
+    public static int bridgeSet(String port) { return isOmni(port) ? Cat.OMNIRIG : isRigctl(port) ? Cat.RIGCTLD : -1; }
 
     /** Пошук за назвою (точно, без урахування регістру). */
     public static Rig byName(String n) {

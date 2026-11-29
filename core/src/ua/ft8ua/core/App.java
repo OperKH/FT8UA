@@ -70,7 +70,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
     volatile boolean decoding = false;
     volatile long decMs = -1;
     volatile float inputDb = Float.NaN, inputPeak = 0f;
-    volatile long lastAudioAt, lastHeardAt, voxRemindAt, lastCmdAt;
+    volatile long lastAudioAt, lastHeardAt, voxRemindAt, lastCmdAt, firstHeardAt, txAt; final long bornAt = System.currentTimeMillis(); // перша розшифровка, остання передача — рядок «Підключення» у звіті
     volatile int lastDecCount;
     /** Медіана Δt останнього циклу і скільки циклів поспіль |Δt| > 1,5 с (лампа «Точний час»). */
     volatile float clockDt;
@@ -185,7 +185,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
         station.filter = new Station.Filter() { public List<Rx> keep(List<Rx> l) { return ClockFix.plausible(App.this, l); } }; // В4: до c.all — і для автомата QSO
         station.events = new Station.Events() {
             public void decoded(long slot, List<Rx> fresh, List<Rx> all, boolean full, long ms) { if (full) { txf.lastDecSlot = slot; decMs = ms; clk.air(all); pskSpots(slot, all); dayStats.onDecoded(all); } onDecoded(slot, fresh, full); }
-            public void tx(String text, boolean on) { if (on && lamp.voxOk()) voxCheck.onTx(cycle.startOf(cycle.now()), qso.band, text); Report.ev((on ? "TX " : "TX стоп ") + text); if (on && !"TUNE".equals(text)) dayStats.onCalled(text); if (on && !"TUNE".equals(text)) addMine(new Rx(text, 0, 0, qso.txHz, cycle.seq(cycle.now()), qso.band, false), cycle.startOf(cycle.now())); }
+            public void tx(String text, boolean on) { if (on && lamp.voxOk()) voxCheck.onTx(cycle.startOf(cycle.now()), qso.band, text); Report.ev((on ? "TX " : "TX стоп ") + text); if (on && !"TUNE".equals(text)) { txAt = System.currentTimeMillis(); guards.txHints(); } if (on && !"TUNE".equals(text)) dayStats.onCalled(text); if (on && !"TUNE".equals(text)) addMine(new Rx(text, 0, 0, qso.txHz, cycle.seq(cycle.now()), qso.band, false), cycle.startOf(cycle.now())); }
         };
     }
 
@@ -305,11 +305,11 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
         try { db.exec("UPDATE qso SET call = replace(replace(call, '<', ''), '>', '') WHERE call LIKE '<%'"); } catch (Throwable ignored) { } // 10.11: test6 писав <ПОЗИВНИЙ> у журнал
         qso.priority = (int) num(setting("ap.priority", "0"), 0);
         qso.apHeard = !"0".equals(setting("ap.heard", "1"));
-        qso.noReplyLimit = (int) num(setting("noreply", "5"), 5);
+        qso.noReplyLimit = (int) num(setting("noreply", "5"), 5); qso.stopAfterQso = "stop".equals(setting("after_qso", "cq"));
         station.pttDelayMs = (int) Math.max(0, Math.min(2000, num(setting("pttdelay", "100"), 100))); // К2: межі, як в Опціях — не зсунути передачу в чужий слот
         station.txDelayMs = (int) Math.max(0, Math.min(2500, num(setting("txdelay", "500"), 500)));
         AudioIn.fixMode = (int) num(setting("rate_fix", "0"), 0);
-        station.deep = !"0".equals(setting("deep", "1"));
+        station.deep = !"0".equals(setting("deep", "1")); station.rxLo = "1".equals(setting("rx_wide", "0")) ? 100 : 200; // 29.11: прийом від 100 Гц
         volume = (int) num(setting("volume", "100"), 100);
         clockBase = (long) num(setting("clock.offset", "0"), 0); clockAir = (long) num(setting("clock.air", "0"), 0); cycle.offsetMs = clockBase + clockAir;
         applyVolume();
@@ -394,7 +394,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
 
     void onDecoded(long slot, List<Rx> fresh, boolean full) {
         lastDecodeAt = System.currentTimeMillis();
-        if (!fresh.isEmpty()) lastHeardAt = lastDecodeAt;
+        if (!fresh.isEmpty()) { lastHeardAt = lastDecodeAt; if (firstHeardAt == 0) firstHeardAt = lastDecodeAt; }
         boolean called = false;
         synchronized (heard) { // К4: під heard — лише список (без app, бази й інших замків)
             for (Rx r : fresh) heard.add(new Heard(r, slot, false));
@@ -529,7 +529,7 @@ public final class App implements Http.Handler, ua.ft8ua.core.web.LocalServer.Ow
         qso.myCall = c; set("my.call", c);
     }
     /** Тип пристрою для сторінки входу ft8ua.uaro.org.ua: "pc" або "phone" (задає оболонка). */
-    public volatile String deviceKind = "pc";
+    public volatile String deviceKind = "pc"; public volatile long uiSeenAt; // 29.11: uiSeenAt — останнє опитування з видимого екрана на пристрої (ПК: сповіщення ОС, коли вікна не видно > 5 с)
     /** Порт локального веб-сервера (для адреси «у локальній мережі»). */
     public volatile int localPort;
     /** Оболонка перезапускає локальний сервер: true — доступ з локальної мережі, false — лише цей пристрій. */

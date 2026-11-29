@@ -84,6 +84,16 @@ public class QsoSim {
         check("B записав QSO рівно раз, звіти s-12 r-08", B.env.log.size() == 1 && B.env.log.get(0).sent == -12 && B.env.log.get(0).rcvd == -8);
         check("A після 73 повернувся на CQ", A.e.order() == 6 && !A.e.haveTarget());
         check("B після 73 на CQ", B.e.order() == 6);
+        check("типово після QSO передача лишається увімкненою (далі CQ)", A.e.activated());
+        // 1б. 27.11 (тестер): «Після QSO — вимкнути передачу»
+        System.out.println("1б. Після QSO — вимкнути передачу");
+        clock += 600000;
+        A = new Station("UT3UTX", "KO50", 1500, -12); B = new Station("K1ABC", "FN42", 1200, -8);
+        A.e.stopAfterQso = true; A.e.setActivated(true); B.e.setActivated(true); A.e.cq(1);
+        slot(0, A, B);
+        B.e.callStation(new Rx("CQ UT3UTX KO50", -12, 0.1f, 1500, 0, B.e.band, false));
+        run(7, 1, A, B);
+        check("QSO записано, A на CQ, передачу вимкнено", A.env.log.size() == 1 && A.e.order() == 6 && !A.e.activated());
 
         // 2. Кореспондент одразу дає звіт (пропускає локатор)
         System.out.println("2. Відповідь на CQ одразу звітом");
@@ -132,7 +142,14 @@ public class QsoSim {
         t5.addAll(run(12, 0, A, noise));
         long calls = t5.stream().filter(x -> x.startsWith("UT3UTX: JA1ZZZ UT3UTX")).count();
         System.out.println("    викликів JA1ZZZ: " + calls + ", тепер: " + A.e.target());
-        check("кликав JA1ZZZ ліміт+1 разів (4) і пішов на CQ", calls == 4 && A.e.order() == 6);
+        check("кликав JA1ZZZ рівно ліміт разів (3) і пішов на CQ", calls == 3 && A.e.order() == 6);
+        clock += 600000;
+        A = new Station("UT3UTX", "KO50", 1500, -10);
+        A.e.stopAfterQso = true; A.e.setActivated(true); A.e.noReplyLimit = 3;
+        A.e.callStation(new Rx("CQ JA1ZZZ PM95", -20, 0.1f, 700, 1, A.e.band, false));
+        noise = new Station("OH2BBB", "KP20", 2000, -5); noise.e.setActivated(true); noise.e.cq(0);
+        run(12, 0, A, noise);
+        check("«вимкнути передачу»: не відповів — CQ не кличе, TX вимкнено", A.e.order() == 6 && !A.e.activated());
 
         // 6. Хтось інший кличе мене посеред мого CQ — відповідаю йому; складний позивний /P
         System.out.println("6. Відповідь станції зі складним позивним");

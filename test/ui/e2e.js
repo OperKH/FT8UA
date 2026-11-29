@@ -32,6 +32,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); 
   const rows = await p.evaluate(() => document.querySelectorAll('#listA .m').length); ok(rows > 3, 'Ефір: рядків ' + rows);
   ok(await p.evaluate(() => /нова країна|нова на діапазоні|вже є|сьогодні ще ні/.test(document.getElementById('listA').textContent)), 'Ефір: мітки біля країн');
   await p.screenshot({ path: out + '/e2e_efir.png' });
+  // 27.11 (тестер): опція «Після QSO»
+  const aq = await p.evaluate(async () => { const g = () => fetch('/api/opts').then(r => r.text()); const a = await g(); await fetch('/api/cmd?c=set&k=x.after_qso&v=stop'); const b = await g(); await fetch('/api/cmd?c=set&k=x.after_qso&v=cq'); return [a.indexOf('x.after_qso') >= 0, /"x\.after_qso"[^}]*"v":"stop"/.test(b)]; });
+  ok(aq[0] && aq[1], 'Опції: «Після QSO» є і зберігається');
+  // 27.11 (тестер): позивний копіюється правою кнопкою, виклику при цьому немає
+  try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write']); } catch (e) {}
+  const t0 = (await st()).target, cc = await p.evaluate(() => { const r = document.querySelector('#listA .m[data-c]:not([data-c=""])'); return r ? r.dataset.c : ''; });
+  await p.click('#listA .m[data-c="' + cc + '"]', { button: 'right' }); await p.waitForTimeout(400);
+  const tt = await p.evaluate(() => document.getElementById('toast').textContent);
+  const clip = await p.evaluate(() => navigator.clipboard ? navigator.clipboard.readText().catch(() => '?') : Promise.resolve('?'));
+  ok(!!cc && tt.indexOf('Скопійовано: ' + cc) >= 0 && (clip === cc || clip === '?') && (await st()).target === t0, 'Права кнопка: скопійовано ' + cc + ' (буфер: ' + clip + '), без виклику');
   const q0 = (await st()).qs;
   await p.evaluate(k => cmd('call', '&k=' + encodeURIComponent(k)), k);
   await p.click('.nav a[data-s="call"]');

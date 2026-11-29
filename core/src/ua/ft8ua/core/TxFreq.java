@@ -20,7 +20,21 @@ final class TxFreq {
     final float[][] slotOcc = new float[2][];
     final long[] slotOccAt = new long[2];
 
-    int[] band() { int k = (int) App.num(app.setting("tx_band", "0"), 0); return k == 1 ? new int[]{300, 2700} : k == 2 ? new int[]{800, 2200} : new int[]{500, 2400}; }
+    int[] band() { int k = (int) App.num(app.setting("tx_band", "0"), 0); return k == 1 ? new int[]{300, 2700} : k == 2 ? new int[]{800, 2200} : k == 3 ? own(app) : new int[]{500, 2400}; }
+    /** 29.11 (тестер, SDR): своя смуга TX — межі з Опцій; некоректні (менше 100 Гц ширини) — типова 500–2400. */
+    static int[] own(App app) {
+        int lo = (int) Math.max(100, Math.min(3000, App.num(app.setting("tx_lo", "500"), 500)));
+        int hi = (int) Math.max(100, Math.min(3000, App.num(app.setting("tx_hi", "2400"), 2400)));
+        return hi - lo >= 100 ? new int[]{lo, hi} : new int[]{500, 2400};
+    }
+    /** 29.11 (тестер, SDR): своя смуга TX (межі від і до) і нижня межа прийому. */
+    static void items(AppOpts.J j, App app) {
+        if ("3".equals(app.setting("tx_band", "0"))) { int[] ob = TxFreq.own(app); // 29.11: своя смуга — межі від і до
+            j.item("n", "x.txlo", "TX від, Гц", null).v(String.valueOf(ob[0])).f("hl", "Своя смуга передачі\n\nМежі, у яких програма вибирає частоту TX і куди переносить її з-поза смуги. 100–3000 Гц, ширина не менше 100 Гц. Для SDR і трансиверів з широким фільтром.").end();
+            j.item("n", "x.txhi", "TX до, Гц", null).v(String.valueOf(ob[1])).f("hl", "Своя смуга передачі\n\nМежі, у яких програма вибирає частоту TX і куди переносить її з-поза смуги. 100–3000 Гц, ширина не менше 100 Гц. Для SDR і трансиверів з широким фільтром.").end(); }
+        j.item("s", "x.rxwide", "Прийом від", "Нижня межа пошуку станцій FT8. 100 Гц — для SDR і широкого фільтра; станції нижче 200 Гц трапляються рідко").v(app.setting("rx_wide", "0"))
+                .opts(new String[]{"0", "1"}, new String[]{"200 Гц (типово)", "100 Гц (SDR, широкий фільтр)"}).end();
+    }
     boolean outOfBand(float f) { int[] b = band(); return f < b[0] || f > b[1]; }
 
     /** TX поза смугою — попередити (раз на кожну нову частоту), якщо автовибір не перенесе. */
@@ -118,6 +132,7 @@ final class TxFreq {
         if (hz == Math.round(cur)) return;
         app.qso.txHz = hz;
         app.set("txhz", String.valueOf(hz));
+        if (outOfBand(cur)) { int[] b = band(); app.note("Частота TX " + Math.round(cur) + " Гц поза смугою " + b[0] + "–" + b[1] + " Гц — перенесено на " + hz + " Гц"); } // 0.1.7 (Б7)
         Report.ev("Автовибір частоти TX: " + Math.round(cur) + " → " + hz + " Гц" + (app.qso.haveTarget() ? " (кореспондент нас не приймає — частота зайнята)" : ""));
     }
 }

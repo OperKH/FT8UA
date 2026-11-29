@@ -17,8 +17,8 @@ s tx → {"ok":true,"msg":"TX"}
 s tx → {"ok":true,"msg":"TX"}
 s tx&v=1 → {"ok":true,"msg":"TX"}
 s tx&v=0 → {"ok":true,"msg":"TX"}
-s cq → {"ok":true,"msg":"CQ"}
-s cq → {"ok":true,"msg":"CQ"}
+s cq → {"ok":true,"msg":"CQ готовий — натисніть TX, щоб передавати"}
+s cq → {"ok":true,"msg":"CQ готовий — натисніть TX, щоб передавати"}
 s stop → {"ok":true,"msg":"Передачу зупинено"}
 s rx → {"ok":true,"msg":"RX"}
 s rx → {"ok":true,"msg":"RX"}
@@ -84,7 +84,7 @@ s contest&v=on → {"ok":true,"msg":"Режим змагань увімкнен�
 s contest&v=start → {"ok":true,"msg":"Змагання почато: номер 0001"}
 s contest&v=off → {"ok":true,"msg":"Режим змагань вимкнено"}
 s contest → {"ok":true,"msg":"Режим змагань вимкнено"}
-s cabrillo → {"ok":true,"msg":"Звіт Cabrillo: api/cabrillo"}
+s cabrillo → {"ok":true,"msg":"Звіт Cabrillo завантажується","url":"api/cabrillo"}
 s cattest → {"ok":false,"msg":"Трансивер не підключено"}
 s ptttest → {"ok":false,"msg":"PTT через VOX — перевірте тоном для налаштування"}
 s set&k=desk.ptt&v=CAT → {"ok":false,"msg":"невідомий параметр"}
@@ -98,6 +98,6 @@ s quit → {"ok":true,"msg":"FT8UA вимикається"}
 s nosuch → {"ok":false,"msg":"Ще не реалізовано у 2.0: nosuch"}
 s → {"ok":false,"msg":"Ще не реалізовано у 2.0: "}
 r tx → {"ok":false,"msg":"Спершу підтвердіть частоту трансивера — «Встановлено»"}
-n cq → {"ok":true,"msg":"CQ"}
+n cq → {"ok":true,"msg":"CQ готовий — натисніть TX, щоб передавати"}
 r stop → {"ok":true,"msg":"Передачу зупинено"}
 права: передача через сайт [auto, call, cq, fn, ptttest, slot, tune, tx, txhz]; ніколи через сайт [crash, devhide, logclear, remotelogout, upddl, updinstall]; лише на пристрої [crash, upddl, updinstall]; журнал причин [auto, band, call, cq, ptttest, slot, stop, tune, tx, txhz]; узгоджено з сайтом: true

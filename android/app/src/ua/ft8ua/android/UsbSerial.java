@@ -71,7 +71,7 @@ public final class UsbSerial implements Cat.Link {
         UsbSerialDriver drv = null;
         int pn = 0;
         for (UsbSerialDriver d : drivers(m)) for (int i = 0; i < d.getPorts().size(); i++) if (name(d, i).endsWith(key)) { drv = d; pn = i; }
-        if (drv == null) { error = "USB-пристрій не підключено"; return false; }
+        if (drv == null) { error = lost ? "Трансивер зник з USB — перевірте кабель, живлення OTG і ферити" : "USB-пристрій не підключено"; return false; } // 28.11: Malamute (UR5GQF) пропадав з шини
         if (!m.hasPermission(drv.getDevice())) {
             PendingIntent pi = PendingIntent.getBroadcast(c, 0, new Intent(ACTION).setPackage(c.getPackageName()), PendingIntent.FLAG_IMMUTABLE);
             m.requestPermission(drv.getDevice(), pi);

@@ -52,6 +52,7 @@ public final class Station {
     /** 1.0 «Затр. TX»: від початку циклу до початку звуку (типово 500 мс). */
     public volatile int txDelayMs = 500;
     public volatile boolean deep = true, rxOn = true;
+    public volatile int rxLo = 200; // 29.11 (тестер, SDR): нижня межа пошуку FT8 — 200 Гц (типово) або 100 Гц
     /** Синхронна розшифровка в tick() (тести); у програмі — окремий потік. */
     public boolean syncDecode = false;
 
@@ -263,6 +264,7 @@ public final class Station {
                 Ft8Wsjt d = dec8;
                 boolean dp = full && deep;
                 d.ndepth = dp ? 3 : 1;
+                d.nfa = rxLo;
                 d.nfqso = Math.round(qso.txHz);
                 d.nftx = d.nfqso;
                 d.mycall = qso.myCall.trim();

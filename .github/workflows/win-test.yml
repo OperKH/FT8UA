@@ -1,4 +1,4 @@
-# Перевірка установника на справжній Windows: 0.1.5 з сайту → оновлення зібраним setup.exe → вікно, дані, тестовий ефір, вихід хрестиком, видалення. Вручну.
+# Перевірка установника на справжній Windows: попередня версія з сайту → оновлення зібраним setup.exe → вікно, дані, тестовий ефір, вихід хрестиком, видалення. Вручну.
 name: Windows test
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with: { name: setup, path: new }
-      - name: 0.1.5 → 0.1.6, вікно, тестовий ефір, вихід, видалення
+      - name: попередня → нова (VERSION), вікно, тестовий ефір, вихід, видалення
         run: |
           $ErrorActionPreference = 'Stop'; $U = 'http://127.0.0.1:7051'; $bad = 0
           function Bad($m) { Write-Host "::error::$m"; $script:bad++ }
@@ -39,15 +39,16 @@ jobs:
             $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $m.Save($f) } catch { Write-Host "shot: $_" } }
           $dir = "$env:ProgramFiles\FT8UA"
           function Run-App($log) { Start-Process "$dir\runtime\bin\FT8UA.exe" -ArgumentList '--enable-native-access=ALL-UNNAMED', '-jar', "`"$dir\ft8ua.jar`"" -WorkingDirectory $dir -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru }
-          Invoke-WebRequest 'https://ft8ua.uaro.org.ua/update/files/FT8UA-0.1.5-setup.exe' -OutFile old.exe
+          $OLD = '0.1.6'; $NEW = (Get-Content VERSION)[0].Trim()
+          Invoke-WebRequest "https://ft8ua.uaro.org.ua/update/files/FT8UA-$OLD-setup.exe" -OutFile old.exe
           Start-Process .\old.exe -ArgumentList '/S' -Wait; Get-ChildItem $dir | Select-Object Name, Length | Out-Host
-          $p = Run-App run0.log; $s = Wait-Api; Write-Host "стара: $($s.ver)"; if ($s.ver -ne '0.1.5') { Bad 'стара 0.1.5 не запустилась' }
+          $p = Run-App run0.log; $s = Wait-Api; Write-Host "стара: $($s.ver)"; if ($s.ver -ne $OLD) { Bad "стара $OLD не запустилась" }
           curl.exe -s "$U/api/cmd?c=set&k=x.call&v=UT0TST"; Start-Sleep 5
           Stop-Process -Id $p.Id -Force; Start-Sleep 3
           $n = (Get-ChildItem -Recurse new -Filter *-setup.exe)[0].FullName
           $x = Start-Process $n -ArgumentList '/S' -Wait -PassThru; Write-Host "установник: код $($x.ExitCode)"; if ($x.ExitCode -ne 0) { Bad 'оновлення установником' }
           $sw = [Diagnostics.Stopwatch]::StartNew(); $p = Run-App run1.log; $s = Wait-Api; Write-Host "нова: $($s.ver), запуск $($sw.Elapsed.TotalSeconds) с"
-          if ($s.ver -ne '0.1.6') { Bad "версія $($s.ver)" }
+          if ($s.ver -ne $NEW) { Bad "версія $($s.ver), очікував $NEW" }
           $raw = (Invoke-WebRequest "$U/api/opts").Content; if ($raw -match 'UT0TST') { Write-Host 'дані після оновлення: є' } else { Bad 'позивний після оновлення втрачено' }
           Start-Sleep 12; $p.Refresh(); Write-Host "вікно: '$($p.MainWindowTitle)'"; if ($p.MainWindowTitle -notmatch 'FT8UA') { Bad 'вікна немає' }
           Shot shot1.png

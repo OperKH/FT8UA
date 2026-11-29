@@ -57,14 +57,14 @@ final class AppOpts {
         HELP.put("timeoffset", "Зсув часу\n\nЦикли FT8 і FT4 прив'язані до точного часу. Час синхронізується сам (інтернет, GPS, ефір). Ручний зсув — лише коли автоматична синхронізація недоступна.");
         HELP.put("controlMode", "Керування передачею\n\nVOX — передачу вмикає звук із програми.\nCAT — команди через послідовний порт: частота, вид роботи, PTT.\nRTS / DTR — PTT лінією RTS або DTR порту; частота й вид роботи — командами CAT. Для моделей з позначкою «PTT через RTS» вибирається автоматично.\n\nПідключення\nБільшість сучасних трансиверів мають USB із віртуальним послідовним портом і звуковою картою. Телефон під'єднується OTG-кабелем.\n\nПоради\n• ВЧ-наводка під час передачі може обривати USB — ставте ферити або USB-ізолятор.\n• Деякі OTG-адаптери й USB-хаби підвищують шум.");
         HELP.put("civ", "CI-V адреса і швидкість\n\nАдреса CI-V — адреса трансивера в протоколі ICOM. Швидкість — у бодах.\nПісля вибору моделі типові значення встановлюються самі. Приклад: IC-705 — A4, 115200 бод.\nЗмінюйте їх, лише якщо в меню трансивера задано інші.");
-        HELP.put("rig", "Модель трансивера\n\nВід моделі залежать протокол керування, адреса CI-V і швидкість — вони встановлюються самі. Вашої моделі немає — виберіть сумісну того самого виробника.");
+        HELP.put("rig", "Модель трансивера\n\nВід моделі залежать протокол керування, адреса CI-V і швидкість — вони встановлюються самі. Вашої моделі немає — виберіть сумісну того самого виробника.\n\nOmniRig (Windows): трансивер, порт і передачу налаштовують у вікні OmniRig. Тут виберіть «OmniRig (Windows)» і порт «OmniRig 1» або «OmniRig 2».\n\nHamlib rigctld (Windows, Linux, macOS): запустіть rigctld з моделлю й портом трансивера (типово порт 4532). Тут виберіть «Hamlib rigctld» і порт «rigctld 127.0.0.1:4532».");
         HELP.put("pttdelay", "Затримка PTT\n\nЧас між командою PTT і початком звуку. Трансивер має встигнути перейти на передачу, інакше початок сигналу загубиться.");
         HELP.put("alarm", "Тривоги КСХ / ALC\n\nПід час передачі програма читає КСХ і ALC з трансивера ICOM і попереджає, якщо КСХ 3,0 і більше або ALC зашкалює. КСХ від 3,0 кілька секунд поспіль — передача зупиняється.");
         HELP.put("port", "Тип з'єднання\n\nUSB — кабель (послідовний порт через OTG).\nBluetooth — бездротовий послідовний порт; Bluetooth має бути увімкнений.\n\nBluetooth-аудіо (гарнітура) трансивером не керує — потрібен послідовний порт Bluetooth.");
         HELP.put("frequency", "Частота передачі\n\nЗвукова частота сигналу в смузі трансивера: 100–3000 Гц.\nTX = RX — передача на частоті кореспондента.\nTX окремо — передача на заданій частоті; змінюється торканням водоспаду.\n\nВибирайте вільну ділянку водоспаду.");
         HELP.put("transDelay", "Затримка передачі\n\nЧас від початку циклу до початку передачі. За цей час програма розшифровує попередній цикл і відповідає в поточному.\nНе менша за час декодування. Завелика затримка вкорочує сигнал, і його гірше приймають.\nРекомендовано — до 1000 мс.");
         HELP.put("decode", "Декодування\n\nШвидке — один прохід.\nГлибоке — кілька проходів: більше слабких станцій, більше навантаження на процесор і батарею.\nЯкщо пристрій не встигає, програма тимчасово переходить на швидке.");
-        HELP.put("audio", "Аудіовихід\n\nРозрядність: 16 біт (ціле) або 32 біти (float).\nЧастота дискретизації — відліків за секунду. Вища точніша, але більше навантажує пристрій.");
+        HELP.put("audio", "Аудіовихід\n\nРозрядність: 16 або 32 біти.\nЧастота дискретизації — відліків за секунду. Вища точніша, але більше навантажує пристрій.");
     }
 
     /** 1.0 RateFix.status(): «12 000 Гц (+0,0 %) — у нормі». */
@@ -85,11 +85,11 @@ final class AppOpts {
     static void notifySec(App app, J j) {
         // ---- Сповіщення і фон
         j.sec("notify", "Сповіщення і фон", "Звуки, вібрація, екран, фон");
-        j.item("b", "p.phone_alerts", "Сповіщення, коли мене кличуть", "Сповіщення в шторці телефона, навіть коли програма згорнута, і вібрація, якщо її увімкнено. На веб-версію не впливає").v(!"0".equals(app.setting("phone_alerts", "1"))).end();
-        j.item("b", "p.vibrate", "Вібрація", "Коротка вібрація, коли вас кличуть").v(!"0".equals(app.setting("vibrate", "1"))).end();
-        j.item("s", "p.snd_set", "Звуки у веб-версії", "Набір звуків для браузера: виклик, QSO, помилка. На телефоні не звучать").v(app.setting("snd_set", "1"))
+        j.item("b", "p.phone_alerts", "Сповіщення, коли мене кличуть", "Системне сповіщення, коли програма згорнута (телефон — у шторці, ПК — у кутку екрана)").v(!"0".equals(app.setting("phone_alerts", "1"))).end();
+        if ("phone".equals(app.deviceKind)) j.item("b", "p.vibrate", "Вібрація", "Коротка вібрація, коли вас кличуть").v(!"0".equals(app.setting("vibrate", "1"))).end(); // у ПК вібромотора немає
+        j.item("s", "p.snd_set", "Звуки програми", "Набір звуків: виклик, QSO, помилка. Звучать, коли програма відкрита (на телефоні, ПК і в браузері)").v(app.setting("snd_set", "1"))
                 .opts(new String[]{"0", "1", "2", "3", "4", "5"}, new String[]{"Вимкнено", "Класичний", "Месенджер", "Морзе", "Дзвіночок", "Тихий клік"}).end();
-        j.item("b", "p.web_beep", "Оповіщення у веб-версії", "Звук і спливне повідомлення в браузері, коли вас кличуть і коли QSO записано").v(!"0".equals(app.setting("web_beep", "1"))).end();
+        j.item("b", "p.web_beep", "Звук і повідомлення в програмі", "Звук і спливне повідомлення, коли вас кличуть і коли QSO записано — поки програма відкрита").v(!"0".equals(app.setting("web_beep", "1"))).end();
         { // Android: робота у фоні (оптимізація батареї + екрани виробників)
             Lamp.Health hh = app.pf instanceof Lamp.Health ? (Lamp.Health) app.pf : null;
             Boolean bg = hh == null ? null : hh.backgroundAllowed();
@@ -117,6 +117,11 @@ final class AppOpts {
         if (!app.qso.contest) j.item("c", "contesthide", "Сховати розділ «Змагання»", null).f("bl", "Сховати").end();
     }
 
+    static void afterQso(J j, QsoEngine q) { // 27.11 (тестер)
+        j.item("s", "x.after_qso", "Після QSO (без автопілота)", "Що робити, коли QSO завершено або станція так і не відповіла: далі кликати CQ чи вимкнути передачу")
+                .v(q.stopAfterQso ? "stop" : "cq").opts(new String[]{"cq", "stop"}, new String[]{"Далі CQ (типово)", "Вимкнути передачу"}).end();
+    }
+
     static String json(App app) {
         QsoEngine q = app.qso;
         App.Devices dv = app.pf instanceof App.Devices ? (App.Devices) app.pf : null;
@@ -136,7 +141,7 @@ final class AppOpts {
         }
         j.item("c", "synctime", "Годинник", "FT8 потребує точного часу (до ±1 с). Синхронізація з інтернетом (SNTP), без прав адміністратора: програма веде власну поправку, системний годинник не змінюється")
                 .f("bl", "Синхронізувати час").end();
-        if (app.pf instanceof App.Gps)
+        Commands.gpsPortItem(j, app); if (app.pf instanceof App.Gps) // 29.11: ПК — USB-GPS
             j.item("b", "x.gpsauto", "Час по GPS автоматично", "Після запуску і кожні 30 хв. Потрібен увімкнений GPS. Останнє: " + app.clk.gpsStatus())
                     .v(!"0".equals(app.setting("gps_time_auto", "1"))).end();
         {
@@ -165,10 +170,10 @@ final class AppOpts {
             j.item("cb", "w.civ", "CI-V", null).v(civ.length() < 2 ? "0" + civ : civ).f("v2", String.valueOf(app.rigBaud(rg))).f("hl", HELP.get("civ")).end();
             if (Rigs.rtsHandshake(rg) && !"RTS".equals(ptt)) j.item("b", "w.rts", "Тримати RTS", "Для трансиверів, які приймають CAT лише з піднятою лінією RTS (меню «CAT RTS»). Не вмикайте, якщо інтерфейс вмикає передачу лінією RTS: трансивер одразу стане на передачу").v("1".equals(app.setting("desk.rts", "0"))).end();
             List<String> names = new ArrayList<String>(Arrays.asList(""));
-            for (Rigs.Rig r : Rigs.all()) if (!r.network()) names.add(r.name);
+            for (Rigs.Rig r : Rigs.all()) if (!r.network() || r.set == ua.ft8ua.core.cat.Cat.RIGCTLD || r.set == ua.ft8ua.core.cat.Cat.OMNIRIG && Commands.hasBridge(dv, r.set)) names.add(r.name); // 29.11: rigctld — на всіх платформах (адреса нижче); OmniRig — лише якщо встановлено (Windows)
             String[] lab = names.toArray(new String[0]);
             lab[0] = "Немає";
-            j.item("s", "w.rig", "Трансивер", null).v(app.setting("desk.rig", "")).opts(names.toArray(new String[0]), lab).f("row", "1").f("hl", HELP.get("rig")).end();
+            j.item("s", "w.rig", "Трансивер", null).v(app.setting("desk.rig", "")).opts(names.toArray(new String[0]), lab).f("row", "1").f("hl", HELP.get("rig")).end(); Commands.rigctlItem(j, app, rg);
             if (!"VOX".equals(ptt) || !app.setting("desk.rig", "").isEmpty()) {
                 List<String> ports = new ArrayList<String>(dv.serialPorts());
                 String cp = app.setting("desk.port", "");
@@ -193,7 +198,7 @@ final class AppOpts {
         j.item("b", "x.autotx", "Автовибір вільної частоти TX", "Програма сама переносить частоту передачі на вільне місце водоспаду").v(!"0".equals(app.setting("auto_txfreq", "1"))).end();
         j.item("s", "x.slot", "Слот передачі", "Слот 1 — парні 15-секундні цикли, слот 2 — непарні. Коли ви кличете станцію, слот вибирається сам.").v(String.valueOf(q.mySeq())).opts(new String[]{"0", "1"}, new String[]{"1", "2"}).end();
         j.item("s", "x.txband", "Смуга передачі трансивера", "Частота передачі не виходить за межі фільтра трансивера. Якщо не знаєте — лишіть типову").v(app.setting("tx_band", "0"))
-                .opts(new String[]{"0", "1", "2"}, new String[]{"500–2400 Гц (типово)", "300–2700 Гц (широкий фільтр)", "800–2200 Гц (вузький фільтр)"}).end();
+                .opts(new String[]{"0", "1", "2", "3"}, new String[]{"500–2400 Гц (типово)", "300–2700 Гц (широкий фільтр)", "800–2200 Гц (вузький фільтр)", "Своя"}).end(); TxFreq.items(j, app);
         j.item("s", "p.msg_raw", "Повідомлення в «Ефірі»", "Зрозумілі: «хто викликає кого». Як в ефірі: текст FT8 без змін — спершу кого кличуть, потім хто кличе").v(app.setting("msg_raw", "0")).opts(new String[]{"0", "1"}, new String[]{"Зрозумілі (типово)", "Як в ефірі"}).end();
         j.item("b", "x.txrx", "Частота TX = RX", "Відповідати на частоті кореспондента. Зазвичай вимкнено: краще передавати на вільному місці").v(q.syncFreq).end();
         // ---- Звук (1.0: Вхід | Вихід · Обробка входу · Підсилення · Розрядність/Частота · Корекція частоти)
@@ -217,7 +222,7 @@ final class AppOpts {
         j.item("s", "p.in_gain_db", "Підсилення входу", "Підсилює сигнал лише для декодера, водоспаду й індикатора. Індикатор червоний (перевантаження) — зменште рівень на трансивері, а не тут.")
                 .v(String.valueOf((int) App.num(app.setting("in_gain_db", "0"), 0)))
                 .opts(ints(-20, -12, -6, 0, 6, 12, 20), new String[]{"−20 дБ", "−12 дБ", "−6 дБ", "0 дБ (без змін)", "+6 дБ", "+12 дБ", "+20 дБ"}).end();
-        if (dv != null && phone)
+        if (dv != null) // 29.11 (правило 10): і на ПК
             j.item("ao", "p.out_bits", "Аудіовихід", null).v("32".equals(app.setting("out_bits", "16")) ? "32" : "16")
                     .f("v2", String.valueOf((int) App.num(app.setting("out_rate", "48000"), 48000))).f("hl", HELP.get("audio")).end();
         j.item("s", "p.rate_fix", "Корекція частоти дискретизації", "Зараз: " + rateStatus(app, dv) + ". Виправляє неточну частоту звукової карти телефона чи USB-кабелю, інакше сигнали «пливуть» і гірше декодуються.")
@@ -241,10 +246,10 @@ final class AppOpts {
             if (!known) { v.add(String.valueOf(q.noReplyLimit)); l.add("Після " + q.noReplyLimit + " викликів"); }
             j.item("s", "x.noreply", "Якщо станція не відповідає — до іншої станції або на CQ",
                     "Скільки разів кликати станцію, що мовчить. Далі без автопілота — CQ; з автопілотом — інша станція з CQ, а якщо її немає — CQ. Не менше 5.")
-                    .v(String.valueOf(q.noReplyLimit)).opts(v.toArray(new String[0]), l.toArray(new String[0])).end();
+                    .v(String.valueOf(q.noReplyLimit)).opts(v.toArray(new String[0]), l.toArray(new String[0])).end(); afterQso(j, q); // поруч — «Після QSO»
         }
-        if (app.pf instanceof App.Battery)
-            j.item("s", "p.ap_battery", "Зупинитися при заряді нижче", "Автопілот зупиниться, щоб не розрядити телефон. Під час заряджання не діє").v(app.setting("ap_battery", "0"))
+        if (app.pf instanceof App.Battery && ((App.Battery) app.pf).batteryLevel() >= 0) // 29.11: телефон і ноутбук; стаціонарний ПК без батареї — без пункту
+            j.item("s", "p.ap_battery", "Зупинитися при заряді нижче", "Автопілот зупиниться, щоб не розрядити батарею телефона чи ноутбука. Під час заряджання не діє").v(app.setting("ap_battery", "0"))
                     .opts(ints(0, 20, 30, 50), new String[]{"Не стежити", "20%", "30%", "50%"}).end();
         j.sec("filter", "Фільтр країн", "Заблоковані країни, приховані країни і префікси");
         // 1.0: напис угорі розділу замість перемикача — свинособачий фільтр вбудований і не вимикається
@@ -386,6 +391,10 @@ final class AppOpts {
     // ------------------------------------------------------------------ K7: таблиця простих опцій
     /** Дія після збереження: повна відповідь ({@link App#ok}) або null — «збережено» без повідомлення. */
     interface Hook { String run(App app, int n, boolean on); }
+    static final Hook OWN_BAND = new Hook() { public String run(App app, int n, boolean on) { // 29.11: своя смуга TX — що діє насправді
+        int[] b = TxFreq.own(app);
+        boolean ok = App.num(app.setting("tx_hi", "2400"), 2400) - App.num(app.setting("tx_lo", "500"), 500) >= 100;
+        return App.ok(true, (ok ? "Смуга TX " : "Межі ближче 100 Гц — діє ") + b[0] + "–" + b[1] + " Гц"); } };
 
     /**
      * Одна опція: ключ запиту, ключ збереження, вид, межі, типове, назва. Перевірка значення — лише тут ({@link #norm}).
@@ -435,7 +444,10 @@ final class AppOpts {
         add(b("x.autolog", "autolog", "Журнал тестера автоматично"));
         add(b("x.ntpauto", "ntp_auto", "Час з інтернету автоматично").hook(new Hook() { public String run(App app, int n, boolean on) { if (on) app.ntpNext = 0; return null; } }));
         add(b("x.airclk", "clock_air_auto", "Поправка годинника за ефіром"));
-        add(c("x.txband", "tx_band", 0, 2, 0, "Де шукати частоту TX"));
+        add(c("x.txband", "tx_band", 0, 3, 0, "Де шукати частоту TX"));
+        add(i("x.txlo", "tx_lo", 100, 2900, 500, true, "100–2900 Гц", "TX від, Гц").hook(OWN_BAND));
+        add(i("x.txhi", "tx_hi", 200, 3000, 2400, true, "200–3000 Гц", "TX до, Гц").hook(OWN_BAND));
+        add(c("x.rxwide", "rx_wide", 0, 1, 0, "Прийом від").hook(new Hook() { public String run(App app, int n, boolean on) { app.station.rxLo = n == 1 ? 100 : 200; return null; } }));
         add(i("x.txdelay", "txdelay", 0, 2500, 500, true, "0–2500 мс", "Затримка TX").hook(new Hook() { public String run(App app, int n, boolean on) {
             app.station.txDelayMs = n; return App.ok(true, n > 1000 ? "Збережено. Рекомендовано не більше 1000 мс" : n + " мс"); } }));
         add(i("x.pttdelay", "pttdelay", 0, 2000, 100, true, "0–2000 мс", "Затримка PTT").hook(new Hook() { public String run(App app, int n, boolean on) {
@@ -485,6 +497,8 @@ final class AppOpts {
     static String set(App app, String k, String v) {
         QsoEngine q = app.qso;
         if (k.startsWith("x.contest")) return app.contest.set(k, v); // змагання — у Contest
+        if (k.equals("x.rigctld")) return Commands.setRigctl(app, v); // 29.11: адреса rigctld
+        if (k.equals("x.gpsport")) { app.set("gps_port", v == null ? "" : v.trim()); return App.ok(true, v == null || v.trim().isEmpty() ? "GPS-приймач не вибрано" : "GPS-приймач: " + v.split(" — ")[0] + " — натисніть «Час по GPS»"); }
         String tbl = setTable(app, k, v);
         if (tbl != null) return tbl;
         if (k.startsWith("p.")) { // прості налаштування 1.0 (WebOpts «p.ключ»); QRZ — лише через /api/qrz
@@ -539,6 +553,7 @@ final class AppOpts {
             return App.ok(true, sec(d, 2));
         }
         if (k.equals("x.slot")) { if (q.mySeq() != (int) App.num(v, 0)) q.toggleSlot(); return App.ok(true, ""); }
+        if (k.equals("x.after_qso")) { q.stopAfterQso = "stop".equals(v); app.set("after_qso", q.stopAfterQso ? "stop" : "cq"); return App.ok(true, ""); }
         if (k.equals("x.noreply")) {
             int n = (int) App.num(v, 5);
             if (n != 0 && n < 5) n = 5;
@@ -567,9 +582,9 @@ final class AppOpts {
         }
         if (dv != null && (k.equals("w.rig") || k.equals("w.port") || k.equals("w.ptt") || k.equals("w.rts"))) {
             if (k.equals("w.rig")) { app.set("desk.civ", ""); app.set("desk.baud", ""); } // 1.0: адреса й швидкість — типові для нової моделі
-            app.set("desk." + k.substring(2), v);
+            app.set("desk." + k.substring(2), v); String pre = k.equals("w.rig") ? Commands.rigPreset(app, dv, v) : k.equals("w.port") ? Commands.portPreset(app, v) : ""; // А2: пресет моделі
             String r = dv.reopenRig();
-            return App.ok(r == null || r.isEmpty(), r == null || r.isEmpty() ? "Трансивер: " + dv.rigStatus() : r);
+            return App.ok(r == null || r.isEmpty(), r == null || r.isEmpty() ? "Трансивер: " + dv.rigStatus() + pre : r);
         }
         if (dv != null && (k.equals("w.in") || k.equals("w.out"))) {
             app.set("desk." + k.substring(2), v);

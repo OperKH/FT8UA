@@ -23,13 +23,15 @@ public final class Cat {
     public static final int ICOM = 0, YAESU_2 = 1, YAESU_3_9 = 2, YAESU_3_8 = 3, YAESU_3_450 = 4, KENWOOD_TK90 = 5, YAESU_DX10 = 6,
             KENWOOD_TS590 = 7, GUOHE_Q900 = 8, XIEGU_G90S = 9, ELECRAFT = 10, FLEX_CABLE = 11, FLEX_NETWORK = 12, XIEGU_6100 = 13,
             KENWOOD_TS2000 = 14, WOLF_DIGU = 15, WOLF_USB = 16, TRUSDX = 17, KENWOOD_TS570 = 18, YAESU_3_9_DIG = 19,
-            XIEGU_6100_NET = 20, YAESU_847 = 21, ICOM_756 = 22;
+            XIEGU_6100_NET = 20, YAESU_847 = 21, ICOM_756 = 22, ICOM_OLD = 23,
+            OMNIRIG = 24, // 0.1.7: OmniRig (Windows) — міст DeskOmni приймає текстові команди Kenwood (FA, TX1, RX, MD2) і перекладає в OmniRig
+            RIGCTLD = 25; // 0.1.7: Hamlib rigctld (TCP) — міст DeskRigctl, ті самі команди Kenwood
 
     enum Family { CIV, Y5, YTXT, KTXT, GUOHE }
 
     final int set;
     final Family fam;
-    public int civ = 0x94;
+    public volatile int civ = 0x94; // огляд 27.11: пише потік читання порту (адреса з відповіді), читають потоки команд
     public int pttMode = PTT_CAT;
     final Link link;
     long freq;
@@ -37,6 +39,11 @@ public final class Cat {
     public volatile long freqAt;
     /** Показники Icom під час передачі (0–255, -1 — немає): КСХ (120 ≈ 3,0) і ALC. */
     public volatile int swr = -1, alc = -1;
+    /** 27.11 (UR5WAI, IC-7300MK2): адреса CI-V у меню трансивера ≠ адресі моделі. Трансивер шле частоту зі своєї адреси —
+     *  беремо її, доки від заданої не чули нічого. -1 — не мінялась; інакше — стара адреса (для повідомлення). */
+    public volatile int civWas = -1;
+    int civHeard = -1; // адреса, від якої вже чули відповідь
+    int civCand = -1, civCandN; // огляд 27.11: чужа адреса — лише після 2 кадрів від неї й жодного від інших (кілька пристроїв на шині — не міняємо)
     final java.io.ByteArrayOutputStream rx = new java.io.ByteArrayOutputStream();
 
     public Cat(int set, int civ, int pttMode, Link link) {
@@ -48,7 +55,7 @@ public final class Cat {
 
     static Family familyOf(int s) {
         switch (s) {
-            case ICOM: case ICOM_756: case XIEGU_G90S: case XIEGU_6100: case XIEGU_6100_NET: return Family.CIV;
+            case ICOM: case ICOM_756: case ICOM_OLD: case XIEGU_G90S: case XIEGU_6100: case XIEGU_6100_NET: return Family.CIV;
             case YAESU_2: case YAESU_847: return Family.Y5;
             case YAESU_3_9: case YAESU_3_9_DIG: case YAESU_3_8: case YAESU_3_450: case YAESU_DX10: case WOLF_DIGU: case WOLF_USB: return Family.YTXT;
             case GUOHE_Q900: return Family.GUOHE;
@@ -117,6 +124,7 @@ public final class Cat {
     /** Режим для цифри: USB або DATA-USB (залежно від моделі, як у 1.0). */
     public void setUsbMode() {
         switch (set) {
+            case ICOM_OLD: send(civ(0x06, 0x01)); break; // старі Icom: звичайний USB, режиму DATA немає
             case XIEGU_G90S: send(civ(0x06, 0x01, 0x01)); break;
             case ICOM: case ICOM_756: case XIEGU_6100: case XIEGU_6100_NET: send(civ(0x26, 0x00, 0x01, 0x01, 0x01)); break;
             case YAESU_2: send(new byte[]{0x0A, 0, 0, 0, 0x07}); break;
@@ -130,12 +138,17 @@ public final class Cat {
         }
     }
 
+    /** Чи вмикає модель передачу командою CAT (старі Icom — ні). */
+    public static boolean hasPtt(int set) { return set != ICOM_OLD; }
+    public boolean noCatPtt() { return pttMode == PTT_CAT && !hasPtt(set); }
+
     public void ptt(boolean on) {
         if (set == ICOM || set == ICOM_756) { if (on) send(civ(0x1A, 0x05, 0x01, 0x19, 0x01)); } // DATA-режим перед передачею (як 1.0)
         if (set == GUOHE_Q900) { send(guohe(0x04, 0x07, on ? 0x00 : 0x01)); return; } // GuoHe — завжди командою
         if (pttMode == PTT_RTS) { link.setRts(on); return; }
         if (pttMode == PTT_DTR) { link.setDtr(on); return; }
         if (pttMode != PTT_CAT) return;
+        if (!hasPtt(set)) return; // передача — лише RTS/DTR/VOX
         switch (fam) {
             case CIV: send(civ(0x1C, 0x00, on ? 0x01 : 0x00)); break;
             case Y5: send(new byte[]{0, 0, 0, 0, (byte) (on ? 0x08 : 0x88)}); break;
@@ -171,7 +184,7 @@ public final class Cat {
 
     /** Запит КСХ і ALC (лише Icom CI-V; іншим нічого не надсилаємо). */
     public boolean readMeters() {
-        if (fam != Family.CIV) return false;
+        if (fam != Family.CIV || set == ICOM_OLD) return false;
         send(civ(0x15, 0x12));
         send(civ(0x15, 0x13));
         return true;
@@ -199,7 +212,14 @@ public final class Cat {
                     for (int k = i + 2; k < b.length; k++) if ((b[k] & 0xFF) == 0xFD) { end = k; break; }
                     if (end < 0) { used = i; break; }
                     // FE FE E0 civ cmd [5 BCD] FD — 0x00 (передача частоти) або 0x03 (відповідь на запит)
+                    int dst = b[i + 2] & 0xFF, src = b[i + 3] & 0xFF;
+                    boolean fromRig = src != 0xE0 && (dst == 0xE0 || dst == 0x00); // наше ехо (… civ E0 …) не рахуємо
+                    if (fromRig && src == civ) civHeard = civ;
                     if (end - i >= 10 && ((b[i + 4] & 0xFF) == 0x00 || (b[i + 4] & 0xFF) == 0x03)) {
+                        if (fromRig && src != civ && civHeard != civ && src != 0x00 && civCand != -2) {
+                            if (civCand == -1 || civCand == src) { civCand = src; civCandN++; } else civCand = -2; // дві різні чужі адреси — шина спільна
+                            if (civCand == src && civCandN >= 2) { civWas = civ; civ = src; civHeard = src; }
+                        }
                         long f = 0;
                         for (int k = 4; k >= 0; k--) f = f * 100 + unbcd(b[i + 5 + k] & 0xFF);
                         found(f);

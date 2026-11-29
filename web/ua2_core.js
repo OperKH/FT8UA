@@ -128,10 +128,11 @@ function extOpen(u) {
   else if (S.plat === 'phone') location.href = u;
   else window.open(u, '_blank', 'noopener');
 }
-function api(u, cb) {
+function api(u, cb, tmo) {
   var x = new XMLHttpRequest();
   x.open(chg(u) ? 'POST' : 'GET', u);
-  x.timeout = 15000;
+  x.timeout = tmo || 15000; // 27.11: «Тест CAT» з перебором швидкостей — довше
+
   x.onerror = x.ontimeout = liveBad;
   x.onload = function () {
     if (x.status === 401) {
@@ -365,6 +366,7 @@ function toast(t) {
 function cmd(c, q) {
   api('api/cmd?c=' + c + (q || ''), function (r) {
     if (r && r.msg) toast(r.msg);
+    if (r && r.url) location.href = r.url; // 29.11: файл (Cabrillo) — браузер завантажує
     poll();
   });
 }
@@ -545,12 +547,12 @@ function cssV(n) {
 }
 function lampHtml() {
   var L = S.lamp || { lv: 0, t: '' };
-  if (!L.lv || !L.t) return '<span class="ld" style="color:' + LC[L.lv || 0] + '">●</span>  ';
+  if (!L.lv || !L.t || lampLv() < L.lv) return '<span class="ld" style="color:' + LC[lampLv()] + '">●</span>  '; // «без трансивера»: лампа не червоніє через трансивер і звук
   var blink = L.lv == 2 && Math.floor(Date.now() / 1000) % 2 == 1;
   return '<span class="lp lv' + (L.lv == 2 ? 2 : 1) + (blink ? ' bl' : '') + '">⚠ ' + h(L.t) + '</span>  ';
 }
 function lineBg() {
-  var L = S.lamp || {};
+  var L = { lv: lampLv() };
   return L.lv == 2 ? 'var(--errbg)' : L.lv == 1 ? 'var(--acbg)' : '';
 }
 function plural(n) {
@@ -656,6 +658,8 @@ function row(m) {
     cls +
     '" data-k="' +
     h(m.k) +
+    '" data-c="' +
+    h(m.from || '') +
     '"><span class="sq">' +
     (m.sq == null ? '' : h(m.sq)) +
     '</span><span class="db" style="' +
@@ -793,6 +797,13 @@ document.addEventListener(
   },
   { passive: true }
 );
+// 27.11 (тестер): текст не виділяється — позивний копіюємо правою кнопкою (на телефоні — довгим дотиком)
+document.addEventListener('contextmenu', function (ev) {
+  var r = ev.target.closest && ev.target.closest('[data-c]');
+  if (!r || !r.dataset.c) return;
+  ev.preventDefault();
+  copyText(r.dataset.c, 'Скопійовано: ' + r.dataset.c);
+});
 document.addEventListener('click', function (ev) {
   if (Date.now() - SWT < 900) return;
   var r = ev.target.closest('.m');

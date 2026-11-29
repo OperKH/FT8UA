@@ -1,5 +1,7 @@
 /* FT8UA 2.0 · ua2_opts.js — Опції: розділи, вибір, фільтри країн, перевірка трансивера, оформлення QSL-картки. Частина web/ua2.html: ядро вставляє файл на місце «#include» (порядок файлів = порядок виконання). */
 /* ---- Опції */
+// 29.11 (автор): кнопка під «Вимкнути FT8UA» — банка monobank
+var DONATE = 'https://send.monobank.ua/jar/4Yi4WbL3bR';
 var OPT = null;
 function secOpen(id) {
   try {
@@ -141,7 +143,7 @@ function openMc(si, ii) {
   function go(list, sel, srch) {
     var cf = it.ty === 'cf',
       hu = it.k === 'x.hunt_dxcc';
-    MC = { k: it.k, sep: cf ? '|' : ' ', list: list, sel: sel, cf: cf, hu: hu };
+    MC = { k: it.k, sep: cf ? '|' : ' ', list: list, sel: sel, cf: cf, hu: hu, was: Object.keys(sel).sort().join('|') };
     $('mcH').textContent = hu ? 'Полювання: країни' : cf ? 'Фільтр країн' : it.t;
     $('mcHint').style.display = hu ? 'none' : '';
     $('mcQ').value = '';
@@ -164,7 +166,7 @@ function openMc(si, ii) {
             return [e[0], (e[2] ? e[2] + '  ' : '') + e[1], e[3], e[1]];
           })
           .sort(function (a, b) {
-            return a[3].localeCompare(b[3], 'uk');
+            return (s[b[0]] ? 1 : 0) - (s[a[0]] ? 1 : 0) || a[3].localeCompare(b[3], 'uk'); // 29.11 (тестер): вибрані — на початку
           }),
         s,
         true
@@ -212,6 +214,11 @@ function mcDraw() {
     else MC.sel[k] = 1;
     d.classList.toggle('sel', !!MC.sel[k]);
     if (MC.cf) $('mcN').textContent = (MC.hu ? 'Вибрано: ' : 'Приховано: ') + Object.keys(MC.sel).length;
+    if ($('mcQ').value) { // 29.11 (тестер): після позначки з пошуку — пошук порожній і в фокусі, одразу наступна країна
+      $('mcQ').value = '';
+      mcDraw();
+      $('mcQ').focus();
+    }
   };
 }
 // 1.0 CountryFilter.showPrefixes: префікси через кому або пробіл
@@ -274,12 +281,17 @@ function rigTest(b, c, l) {
         b.className = '';
       }, 10000);
     };
+  var wait = c === 'cattest' ? 30000 : 8000; // 27.11: «Тест CAT» без відповіді перебирає швидкості — до ~20 с
   b._rt = setTimeout(function () {
     fin(false, 'Немає відповіді від програми — перевірте порт і спробуйте ще раз');
-  }, 8000);
-  api('api/cmd?c=' + c, function (r) {
-    fin(!!(r && r.ok), r && r.msg);
-  });
+  }, wait);
+  api(
+    'api/cmd?c=' + c,
+    function (r) {
+      fin(!!(r && r.ok), r && r.msg);
+    },
+    wait + 2000
+  );
 }
 var TUNE = null;
 function tuneOpen() {
@@ -333,6 +345,9 @@ function tuneStop(done) {
   if (!done) api('api/cmd?c=tune&v=0', function () {});
 }
 function copyLink(u) {
+  copyText(u, 'Адресу скопійовано');
+}
+function copyText(u, msg) {
   if (!u) return;
   if (window.ua2 && ua2.copy) {
     ua2.copy(u);
@@ -341,7 +356,7 @@ function copyLink(u) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(u).then(function () {
-        toast('Адресу скопійовано');
+        toast(msg);
       });
       return;
     }
@@ -354,7 +369,7 @@ function copyLink(u) {
   t.select();
   try {
     document.execCommand('copy');
-    toast('Адресу скопійовано');
+    toast(msg);
   } catch (e) {
     toast(u);
   }
@@ -395,6 +410,7 @@ function rgOpts(k, v, o) {
   );
 }
 function optItem(it, si, ii) {
+  if (it.k === 'w.in' && !it._p) return sndPairs() + optItem(Object.assign({}, it, { _p: 1 }), si, ii); // А3: пари пристроїв над окремими списками
   var hn = it.h ? '<div class="hn">' + h(it.h) + '</div>' : '';
   var a = 'data-s="' + si + '" data-i="' + ii + '"';
   if ((it.ty === 't' && (it.k === 'x.call' || it.k === 'x.grid')) || it.ty === 'n')
@@ -844,7 +860,7 @@ function renderOptsWide() {
         '</div>';
   });
   m +=
-    '<button class="helpb" onclick="openGuide()">Довідка і звіт</button><button class="quitb" onclick="openQuit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>Вимкнути FT8UA</button>';
+    '<button class="helpb" onclick="openGuide()">Довідка і звіт</button><button class="quitb" onclick="openQuit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>Вимкнути FT8UA</button><button class="quitb donb" onclick="extOpen(DONATE)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/></svg>Підтримати розробку FT8UA</button>';
   if (
     S &&
     S.web &&
@@ -891,7 +907,7 @@ function renderOpts() {
   });
   html += '<button class="helpb" onclick="openGuide()">Довідка і звіт</button>';
   html +=
-    '<button class="quitb" onclick="openQuit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>Вимкнути FT8UA</button>';
+    '<button class="quitb" onclick="openQuit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>Вимкнути FT8UA</button><button class="quitb donb" onclick="extOpen(DONATE)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/></svg>Підтримати розробку FT8UA</button>';
   if (
     S &&
     S.web &&
@@ -1312,4 +1328,9 @@ function openDev() {
       .join('');
     $('dDev').classList.add('on');
   });
+}
+// 29.11 (тестер): дотик повз вікно вибору країн не губить позначки — закриває лише без змін (є «Скасувати» і «Готово»)
+function mcBack() {
+  if (MC && Object.keys(MC.sel).sort().join('|') !== MC.was) return;
+  close_();
 }

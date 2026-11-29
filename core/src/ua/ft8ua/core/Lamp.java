@@ -47,6 +47,16 @@ public final class Lamp {
     boolean noPort() { return app.pf instanceof App.Devices && !app.dev.active() && !voxMode() && app.setting("desk.port", "").isEmpty(); }
     static final String NO_PORT = "Порт трансивера не вибрано (Опції → Трансивер → Порт) — на передачу він не перейде";
 
+    /** 25.11: вибрано CAT, а модель не має команди передачі. */
+    boolean noCatPtt() {
+        if (app.dev.active() || !"CAT".equals(app.setting("desk.ptt", "VOX"))) return false;
+        ua.ft8ua.core.cat.Rigs.Rig r = ua.ft8ua.core.cat.Rigs.byName(app.setting("desk.rig", ""));
+        return r != null && !ua.ft8ua.core.cat.Cat.hasPtt(r.set);
+    }
+    static final String NO_CAT_PTT = "Ця модель не вмикає передачу через CAT — виберіть «Керування» RTS, DTR або VOX";
+    /** Чому трансивер не перейде на передачу; "" — перешкод не видно. */
+    String noTx() { return noPort() ? NO_PORT : noCatPtt() ? NO_CAT_PTT : ""; }
+
     /** Частоту трансивера підтверджено для поточного діапазону (або програма керує ним сама). */
     boolean voxOk() {
         if (app.dev.active()) return true;
@@ -162,12 +172,26 @@ public final class Lamp {
             else if (on != null && on && app.guards.catSilent()) r.add(new Chk(1, "Керування", "CAT: трансивер не відповідає — перевірте порт, швидкість (бод) і налаштування CAT у меню трансивера" + (ua.ft8ua.core.cat.Rigs.rtsHandshake(ua.ft8ua.core.cat.Rigs.byName(app.setting("desk.rig", ""))) && !"1".equals(app.setting("desk.rts", "0")) && !"RTS".equals(app.setting("desk.ptt", "")) ? " (CAT RTS вимкнути або в Опціях → Трансивер «Тримати RTS»)" : ""), "CAT не відповідає"));
             else if (on != null && on && "CAT".equals(app.setting("desk.ptt", "")) && app.setting("desk.rig", "").isEmpty()) r.add(new Chk(1, "Керування", "CAT: модель трансивера не вибрано (Опції → Трансивер)", "Виберіть модель трансивера")); // 24.11 (тестер)
             else if (on != null && !on && noPort()) r.add(new Chk(2, "Керування", "порт не вибрано (Опції → Трансивер → Порт)", "Виберіть порт трансивера"));
+            else if (on != null && on && noCatPtt()) r.add(new Chk(1, "Керування", NO_CAT_PTT, "Передача не через CAT"));
             else if (on != null) r.add(on ? new Chk(0, "Керування", "CAT", "") : new Chk(2, "Керування", "CAT не підключено", "CAT не підключено"));
         }
         { String hw = app.heardWeak.text(); if (!hw.isEmpty()) r.add(new Chk(0, "Як тебе чують", hw, "")); } // A3: лише підказка, колір лампи не змінює
         Boolean bg = h == null ? null : h.backgroundAllowed();
         if (bg != null) r.add(bg ? new Chk(0, "Робота у фоні", "дозволено", "") : new Chk(1, "Робота у фоні", "обмежено Android", "Фон обмежено"));
         return r;
+    }
+
+    /** Г10: «С✓ Т✓ З✗ П✗ Пд–» — станція, трансивер (керування), звук, прийом, передача; час до першої розшифровки. Для звіту. */
+    String connLine() {
+        int t = -1, z = -1;
+        for (Chk k : checks()) {
+            if ("Керування".equals(k.name)) t = Math.max(t, k.lv);
+            if ("Звук з трансивера".equals(k.name) || "Вхід звуку".equals(k.name)) z = Math.max(z, k.lv);
+        }
+        boolean st = app.qso.myCall != null && !app.qso.myCall.isEmpty() && app.qso.myGrid != null && !app.qso.myGrid.isEmpty();
+        String s = "С" + (st ? "✓" : "✗") + " Т" + (t < 0 ? "–" : t == 0 ? "✓" : "✗") + " З" + (z < 0 ? "–" : z == 0 ? "✓" : "✗")
+                + " П" + (app.firstHeardAt > 0 ? "✓" : "✗") + " Пд" + (app.txAt > 0 ? "✓" : "–");
+        return s + (app.firstHeardAt > 0 ? " · перша розшифровка через " + Math.max(0, (app.firstHeardAt - app.bornAt) / 1000) + " с" : " · розшифровок немає");
     }
 
     static int level(List<Chk> l) { int m = 0; for (Chk k : l) if (k.lv > m) m = k.lv; return m; }

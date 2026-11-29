@@ -36,6 +36,7 @@ final class StateJson {
         if (app.decMs >= 0) j.kv("decMs", app.decMs);
         if ("1".equals(app.setting("keep_screen", "0"))) j.kv("ks", true);
         j.kv("gps", app.pf instanceof App.Gps).kv("ver", App.VERSION).kv("ndec", app.lastDecCount).kv("cdt", String.format(Locale.ROOT, "%.2f", app.clockDt).replace('.', ','));
+        if (app.lastHeardAt > 0) j.kv("hd", true); // А1: була розшифровка — картки «Підключення» більше не треба
         if (app.reportToTelegram) j.kv("tg", true);
         if (app.noteSeq > 0) j.kv("note", app.noteText).kv("noteSeq", app.noteSeq);
         if (CrashBox.askSeq > 0) j.kv("crashAsk", CrashBox.askSeq); // минулий запуск упав — спитати згоду на автозвіт
@@ -45,7 +46,7 @@ final class StateJson {
         j.kv("dec", app.decoding).kv("offset", String.format(Locale.ROOT, "%.2f", app.clockDt)).kv("clkoff", app.cycle.offsetMs).kv("txhz", Math.round(app.qso.txHz)).kv("txedge", app.txf.outOfBand(app.qso.txHz)).kv("txband", app.txf.band()[0] + "–" + app.txf.band()[1]);
         String target = app.qso.haveTarget() ? app.qso.target() : app.qso.target() == null ? "" : app.qso.target();
         String tries = "";
-        if (target.length() > 0 && !target.startsWith("CQ") && app.qso.lim() > 0) tries = "виклик " + Math.min(app.qso.noReplyCount + 1, app.qso.lim() + 1) + "/" + (app.qso.lim() + 1);
+        if (target.length() > 0 && !target.startsWith("CQ") && app.qso.lim() > 0) tries = "виклик " + Math.min(app.qso.noReplyCount + 1, app.qso.lim()) + "/" + app.qso.lim();
         String tcn = "", tfl = "";
         try { if (target.length() >= 3 && !"CQ".equals(target)) { tcn = app.cty().country(target, false); tfl = tcn.length() > 0 ? app.cty().flag(tcn) : ""; } } catch (Throwable e) { Report.err("стан: країна цілі", e); }
         if (app.qso.contest) j.kv("ct", app.contest.status());

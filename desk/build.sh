@@ -29,9 +29,9 @@ mkdir -p "$C/web" && find "$V/assets" -maxdepth 1 -type f -exec cp {} "$C/web/" 
 # libwebview.so під webkit2gtk-4.1 (Ubuntu 24.04+) — перекриває старішу з avaje-webview (desk/linux/native/build_webview.sh)
 cp -r "$V/desk/linux/native/io" "$C/"
 # вікно ПК: значок (Windows) і поведінка програми, а не браузера (Window.deskJs)
-cp "$B/res/ft8ua.ico" "$B/res/ft8ua_tray.png" "$B/res/ua2_desk.js" "$C/"
+cp "$B/res/ft8ua.ico" "$B/res/ft8ua_tray.png" "$B/res/ua2_desk.js" "$B/res/ft8ua_omnirig.ps1" "$C/"
 rm -rf "$B/out" && mkdir -p "$B/out/lib"
 { echo "Main-Class: ua.ft8ua.desk.DeskMain"; printf "Class-Path:"; for l in $LIBS; do printf " lib/%s ../lib/%s" "$l" "$l"; done; echo; echo "Implementation-Version: $(sed -n 1p "$V/VERSION" | tr -d '\r ')"; } > "$C/MANIFEST.MF"
-(cd "$C" && "$J/jar" cfm "$B/out/ft8ua.jar" MANIFEST.MF ua web io ft8ua.ico ft8ua_tray.png ua2_desk.js)
+(cd "$C" && "$J/jar" cfm "$B/out/ft8ua.jar" MANIFEST.MF ua web io ft8ua.ico ft8ua_tray.png ua2_desk.js ft8ua_omnirig.ps1)
 for l in $LIBS; do cp "$V/lib/$l" "$B/out/lib/"; done
 ls -la "$B/out/ft8ua.jar"

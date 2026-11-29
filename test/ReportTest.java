@@ -132,6 +132,7 @@ public class ReportTest {
             check("у " + w[0] + " немає адрес e-mail", !Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}").matcher(w[1]).find());
         }
         String st = files.get("nalashtuvannia.txt");
+        check("про звіт: рядок «Підключення: С… Т… З… П… Пд…» (Г10)", java.util.regex.Pattern.compile("(?m)^Підключення: С[✓✗] Т[✓✗–] З[✓✗–] П[✓✗] Пд[✓–] · ").matcher(files.get("pro_zvit.txt")).find());
         check("налаштування: секретні рядки позначено «(приховано)»", st.contains("qrz_pass = (приховано)") && st.contains("remote_token = (приховано)") && st.contains("qsl_email = (приховано)"));
         check("налаштування: технічні значення на місці (локатор)", st.contains("my.grid = KO50"));
         check("В10: ім'я й адреса — «(приховано)» і ніде в архіві", st.contains("qsl_name = (приховано)") && st.contains("contest.addr1 = (приховано)")

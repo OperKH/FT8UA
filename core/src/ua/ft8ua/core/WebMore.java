@@ -91,7 +91,7 @@ final class WebMore {
     }
 
     /** Н1: ключі, які відновлення з локальної мережі може записати, — ті, що мережа й так змінює командою set (білий список К2 + таблиця опцій). Без owner_call, my.call, qrz_*, inst_id. */
-    static final java.util.Set<String> LAN_KEYS = new java.util.HashSet<String>(java.util.Arrays.asList("my.grid", "cqmod", "noreply", "filter.cont", "filter.prefixes",
+    static final java.util.Set<String> LAN_KEYS = new java.util.HashSet<String>(java.util.Arrays.asList("my.grid", "cqmod", "noreply", "after_qso", "filter.cont", "filter.prefixes",
             "filter.dxcc", "hunt.prefixes", "hunt.dxcc", "contest.name", "contest.cat", "contest.loc", "contest.title", "desk.civ", "desk.baud", "desk.in", "desk.out"));
     static boolean lanOk(String k) {
         if (AppOpts.PSET.contains(k) || LAN_KEYS.contains(k)) return true;

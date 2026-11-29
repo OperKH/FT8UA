@@ -140,6 +140,7 @@ final class WebApi {
             }
             if (p.equals("/api/state")) { // plat — відмінності платформ для екрана (phone / desk / web / remote); web — не на самому пристрої
                 if ("1".equals(r.param("u", ""))) app.lastCmdAt = System.currentTimeMillis(); // людина торкалась екрана (Guards.idleOff)
+                if ("1".equals(r.param("v", "")) && r.isLocal()) app.uiSeenAt = System.currentTimeMillis(); // 29.11: вікно програми на екрані (сповіщення ОС на ПК — лише коли сховано)
                 String st = StateJson.state(app), pl = plat(app, r);
                 return Http.Response.json(st.substring(0, st.lastIndexOf('}')) + ",\"plat\":\"" + pl + "\"" + (pl.equals("web") || pl.equals("remote") ? ",\"web\":true" : "") + "}");
             }

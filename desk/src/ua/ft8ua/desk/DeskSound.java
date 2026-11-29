@@ -127,17 +127,25 @@ public final class DeskSound implements Station.AudioOut {
         if (inLine != null) { try { inLine.stop(); inLine.close(); } catch (Throwable ignored) { } inLine = null; }
     }
 
+    /** 29.11 (правило 10): формат виходу з Опцій → Звук → «Аудіовихід» (як на Android): 16/32 біти, бажана частота (12/24/48 кГц). */
+    volatile int outBits = 16, outWant = 48000;
+    private volatile int outB = 16;
+
     /** Відкрити відтворення (порожня назва — типовий). */
+
     public synchronized boolean openOut(String name) {
         if (outLine != null) { outLine.close(); outLine = null; }
         Mixer.Info mi = find(name, false);
-        for (int r : new int[]{48000, 44100}) {
-            AudioFormat f = new AudioFormat(r, 16, 1, true, false);
+        int[] rates = outWant == 48000 ? new int[]{48000, 44100} : new int[]{outWant, 48000, 44100};
+        for (int bits : outBits == 32 ? new int[]{32, 16} : new int[]{16})
+        for (int r : rates) {
+            AudioFormat f = new AudioFormat(r, bits, 1, true, false);
             try {
                 SourceDataLine l = mi == null ? AudioSystem.getSourceDataLine(f) : AudioSystem.getSourceDataLine(f, mi);
                 l.open(f, r / 5 * 2);
                 outLine = l;
                 outRate = r;
+                outB = bits;
                 return true;
             } catch (Throwable e) { error = "Відтворення: " + e.getMessage(); }
         }
@@ -156,14 +164,15 @@ public final class DeskSound implements Station.AudioOut {
                 l.start();
                 byte[] b = new byte[4096];
                 float v = volume;
-                int i = 0;
+                int i = 0, bs = outB / 8;
                 while (i < w.length && !Thread.currentThread().isInterrupted()) {
-                    int n = Math.min(b.length / 2, w.length - i);
+                    int n = Math.min(b.length / bs, w.length - i);
                     for (int k = 0; k < n; k++) {
-                        int s = Math.round(Math.max(-1f, Math.min(1f, w[i + k] * v)) * 32767f);
-                        b[2 * k] = (byte) s; b[2 * k + 1] = (byte) (s >> 8);
+                        float x = Math.max(-1f, Math.min(1f, w[i + k] * v));
+                        if (bs == 2) { int s = Math.round(x * 32767f); b[2 * k] = (byte) s; b[2 * k + 1] = (byte) (s >> 8); }
+                        else { int s = (int) Math.round(x * 2147483647.0); b[4 * k] = (byte) s; b[4 * k + 1] = (byte) (s >> 8); b[4 * k + 2] = (byte) (s >> 16); b[4 * k + 3] = (byte) (s >> 24); }
                     }
-                    l.write(b, 0, n * 2);
+                    l.write(b, 0, n * bs);
                     i += n;
                 }
                 if (!Thread.currentThread().isInterrupted()) l.drain();

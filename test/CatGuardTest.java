@@ -21,6 +21,7 @@ public class CatGuardTest {
     static final List<String> sent = Collections.synchronizedList(new ArrayList<String>());
     static final List<String> alerts = new ArrayList<String>();
     static Cat cat;
+    static volatile int replyBaud = 0; // >0 — трансивер відповідає на запит частоти лише на цій швидкості
 
     static final class Plat implements App.Platform, App.Devices, Lamp.Health, App.Alerts {
         public Station.AudioOut audioOut() { return new Station.AudioOut() { public int rate() { return 48000; } public void play(float[] w) { } public void stop() { } }; }
@@ -48,7 +49,11 @@ public class CatGuardTest {
     public static void main(String[] a) throws Exception {
         File db = File.createTempFile("catguard", ".db"); db.delete();
         cat = new Cat(Cat.ICOM, 0x94, Cat.PTT_CAT, new Cat.Link() {
-            public void write(byte[] b) { StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02X", x & 0xFF)); sent.add(s.toString()); }
+            public void write(byte[] b) {
+                StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02X", x & 0xFF)); sent.add(s.toString());
+                if (replyBaud > 0 && app != null && b.length == 6 && (b[4] & 0xFF) == 0x03 && app.rigBaud(ua.ft8ua.core.cat.Rigs.byName(app.setting("desk.rig", ""))) == replyBaud)
+                    cat.onData(new byte[]{(byte) 0xFE, (byte) 0xFE, (byte) 0xE0, (byte) cat.civ, 0x03, 0x00, 0x40, 0x07, 0x07, 0x00, (byte) 0xFD});
+            }
             public void setRts(boolean on) { }
             public void setDtr(boolean on) { }
         });
@@ -100,6 +105,22 @@ public class CatGuardTest {
         check("короткі сплески КСХ (не поспіль) — передачу не зупинено", app.station.transmitting());
         app.station.stopTx();
 
+        // 0.1.7 (Б6): ALC зависокий дві передачі поспіль, а нас не чули — одна підказка «Звук іде не з FT8UA?»
+        app.guards.meterTick(); // кінець передачі вище
+        app.guards.alcRuns = 0; app.guards.alcHinted = false;
+        app.pskHeard.at = System.currentTimeMillis(); app.pskHeard.error = "";
+        PskHeard.Spot sp = new PskHeard.Spot(); sp.ts = System.currentTimeMillis() - 60000; app.pskHeard.spots = new ArrayList<PskHeard.Spot>(Arrays.asList(sp));
+        for (int k = 0; k < 2; k++) { get("/api/cmd?c=tune&v=1"); cat.alc = 130; app.guards.meterTick(); app.station.stopTx(); app.guards.meterTick(); }
+        check("ALC 2 передачі, але PSK нас чув хвилину тому — без підказки", !app.guards.alcHinted && app.guards.alcRuns == 2);
+        app.pskHeard.spots = new ArrayList<PskHeard.Spot>();
+        get("/api/cmd?c=tune&v=1"); cat.alc = 130; app.guards.meterTick(); app.station.stopTx(); app.guards.meterTick();
+        check("ALC 3 передачі, нас не чули 20 хв — підказка «Звук іде не з FT8UA?»", app.guards.alcHinted && app.noteText.startsWith("Звук іде не з FT8UA?"));
+        app.guards.alcHinted = false; app.guards.alcRuns = 0;
+        get("/api/cmd?c=tune&v=1"); cat.alc = 130; app.guards.meterTick(); app.station.stopTx(); app.guards.meterTick();
+        get("/api/cmd?c=tune&v=1"); cat.alc = 40; app.guards.meterTick(); app.station.stopTx(); app.guards.meterTick();
+        check("ALC високий лише в одній передачі — без підказки", !app.guards.alcHinted && app.guards.alcRuns == 0);
+        app.pskHeard.at = 0;
+
         // журнал причин передачі
         get("/api/cmd?c=slot");
         String rep = new String(Report.build(app), StandardCharsets.UTF_8);
@@ -122,9 +143,41 @@ public class CatGuardTest {
         check("запит частоти надіслано (CI-V 03)", sent.stream().anyMatch(x -> x.endsWith("03FD")));
         cat.freqAt = System.currentTimeMillis();
         check("трансивер відповів — лампа CAT зелена", !app.guards.catSilent() && !get("/api/state").contains("не відповідає"));
+        cat.freqAt = System.currentTimeMillis() - 80000;
+        check("відповідав, а потім замовк — знову «CAT не відповідає»", app.guards.catSilent() && get("/api/state").contains("CAT: трансивер не відповідає"));
+        cat.freqAt = System.currentTimeMillis();
+        check("знову відповів — лампа зелена", !app.guards.catSilent());
+        // 25.11 (тестер): модель без команди передачі
+        app.set("desk.rig", "ICOM IC-821 / IC-821H");
+        String pt = app.setting("desk.ptt", "");
+        app.set("desk.ptt", "CAT"); app.lamp.voxModeAt = 0;
+        check("без PTT по CAT — попередження", app.lamp.noTx().equals(Lamp.NO_CAT_PTT) && get("/api/state").contains(Lamp.NO_CAT_PTT));
+        app.set("desk.ptt", "RTS");
+        check("PTT = RTS — без попередження", app.lamp.noTx().isEmpty());
+        app.set("desk.ptt", pt); app.lamp.voxModeAt = 0;
         app.set("desk.rig", ""); sent.clear(); cat.freqAt = 0;
         app.guards.catProbe(); app.guards.catOpenAt -= 20000; app.guards.catProbeAt = 0; app.guards.catProbe();
         check("без моделі (лише PTT) — не опитуємо й не жовтіємо", sent.isEmpty() && !app.guards.catSilent());
+        // 27.11 (UT7AXA, UX7IW): «Тест CAT» сам знаходить швидкість порту
+        app.set("desk.rig", "ICOM IC-7300"); app.set("desk.baud", ""); replyBaud = 19200; cat.freqAt = 0;
+        String ct = get("/api/cmd?c=cattest");
+        check("Тест CAT: знайдено 19200 бод і збережено", ct.contains("19200") && "19200".equals(app.setting("desk.baud", "")));
+        replyBaud = 1; app.set("desk.baud", "");
+        try { Thread.sleep(400); } catch (InterruptedException e) { } // 29.11: запізніла відповідь імітації з попереднього тесту не має зарахуватися цьому
+        cat.freqAt = 0;
+        ct = get("/api/cmd?c=cattest");
+        check("Тест CAT: жодна швидкість — швидкість як була", ct.contains("ні на інших швидкостях") && app.setting("desk.baud", "").isEmpty());
+        app.guards.catScan = true; ct = get("/api/cmd?c=cattest"); app.guards.catScan = false;
+        check("Тест CAT: поки триває інший перебір — «уже триває», швидкість не чіпає", ct.contains("уже триває") && app.setting("desk.baud", "").isEmpty());
+        app.qso.setActivated(true); replyBaud = 19200; ct = get("/api/cmd?c=cattest"); app.qso.setActivated(false);
+        check("Тест CAT: TX увімкнено — швидкості не перебирає", !ct.contains("19200") && app.setting("desk.baud", "").isEmpty());
+        replyBaud = 0;
+        // 27.11 (UR5WAI): адреса CI-V з частоти, яку шле трансивер
+        alerts.clear(); cat.civ = 0xB6; app.set("desk.civ", "B6");
+        for (int i = 0; i < 2; i++) cat.onData(new byte[]{(byte) 0xFE, (byte) 0xFE, 0x00, (byte) 0x94, 0x00, 0x00, 0x40, 0x07, 0x07, 0x00, (byte) 0xFD});
+        app.guards.catProbe();
+        check("CI-V: трансивер шле з 94 — адресу змінено й сказано", cat.civ == 0x94 && "94".equals(app.setting("desk.civ", "")) && alerts.stream().anyMatch(x -> x.contains("адреси 94")));
+        app.set("desk.civ", ""); app.set("desk.rig", "");
         // 23.11 (автор): автовимкнення, коли нікого не чути й ніхто не користується
         app.qso.setActivated(false); app.qso.autopilot = false; alerts.clear(); quits = 0;
         app.guards.idleFrom = 0; app.guards.idleOff();

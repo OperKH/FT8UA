@@ -32,7 +32,7 @@ jobs:
       - name: Димова перевірка (запуск, /api/state)
         run: |
           M=$(mktemp -d); hdiutil attach -quiet -nobrowse -mountpoint "$M" "$F"
-          "$M/FT8UA.app/Contents/MacOS/FT8UA" > run.log 2>&1 &
+          (cd / && exec "$M/FT8UA.app/Contents/MacOS/FT8UA") > run.log 2>&1 &   # як із Finder/Dock: робоча тека «/» (лише читання)
           P=$!; ok=0
           for i in $(seq 1 60); do
             if curl -s -m 2 http://127.0.0.1:7051/api/state | grep -o '"ver":"[^"]*"'; then ok=1; break; fi
@@ -40,6 +40,15 @@ jobs:
           done
           sleep 15; screencapture -x shot.png || true
           air=0; python3 tools/air_test.py http://127.0.0.1:7051 2 && air=1; screencapture -x shot2.png || true
+          # 0.1.7: червона кнопка під час АВТО — питання; «Працювати далі» — вікно знову, програма живе. Потім АВТО вимкнено — ⌘Q без питання.
+          curl -s "http://127.0.0.1:7051/api/cmd?c=set&k=x.dev&v=1" > /dev/null; curl -s "http://127.0.0.1:7051/api/cmd?c=auto&v=1" > /dev/null; sleep 2
+          cq=0; se=0; osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "org.uaro.ft8ua") to click (first button of window 1 whose subrole is "AXCloseButton")' && {
+            se=1; sleep 3; screencapture -x shot3.png || true
+            osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "org.uaro.ft8ua") to click button "Працювати далі" of window 1' || true
+            sleep 5; grep -q 'питання про вихід — працювати далі' run.log && kill -0 $P 2>/dev/null && curl -s -m 2 http://127.0.0.1:7051/api/state > /dev/null && cq=1; screencapture -x shot4.png || true
+          } || echo "::warning::System Events недоступні — питання про вихід не перевірено"
+          curl -s "http://127.0.0.1:7051/api/cmd?c=auto&v=0" > /dev/null; curl -s "http://127.0.0.1:7051/api/cmd?c=tx&v=0" > /dev/null; curl -s "http://127.0.0.1:7051/api/cmd?c=set&k=x.dev&v=0" > /dev/null
+          echo "питання при закритті під час АВТО: $cq"
           q=0; timeout_s=20; osascript -e 'tell application id "org.uaro.ft8ua" to quit' & for i in $(seq 1 $timeout_s); do kill -0 $P 2>/dev/null || { q=1; break; }; sleep 1; done
           if [ $q = 1 ]; then wait $P && rc=0 || rc=$?; echo "код виходу $rc"; [ $rc = 0 ] || q=0; fi  # 0 — System.exit із shutdown(), не збій
           echo "вихід через macOS: $q"
@@ -47,9 +56,25 @@ jobs:
           hdiutil detach -quiet -force "$M" || true
           tail -30 run.log
           grep -q 'меню й вихід налаштовано' run.log || { echo "::error::вікно або меню macOS не створено"; exit 1; }
+          grep -q 'Вікно WebView недоступне' run.log && { echo "::error::вікно WebView не створилось (запуск із «/»)"; exit 1; }
+          grep -q 'вікно й меню налаштовано' run.log || { echo "::error::рідна оболонка macOS (MacApp.finish) не застосована"; exit 1; }
           [ $air = 1 ] || { echo "::error::тестовий ефір: QSO не зроблено"; exit 1; }
+          [ $se = 0 ] || [ $cq = 1 ] || { echo "::error::закриття вікна під час АВТО: немає питання або «Працювати далі» не залишило програму"; exit 1; }
           [ $q = 1 ] || { echo "::error::програма не вийшла за запитом macOS"; exit 1; }
           [ $ok = 1 ] || { echo "::error::програма не відповіла на /api/state за 60 с"; exit 1; }
+      - name: Запасний шлях — браузер без вікна (цикл подій macOS, вихід через macOS)
+        run: |
+          M=$(mktemp -d); hdiutil attach -quiet -nobrowse -mountpoint "$M" "$F"
+          JAVA_TOOL_OPTIONS=-Dft8ua.browser=true "$M/FT8UA.app/Contents/MacOS/FT8UA" > run2.log 2>&1 &
+          P=$!; ok=0
+          for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:7051/api/state >/dev/null && { ok=1; break; }; sleep 1; done
+          sleep 5
+          q=0; osascript -e 'tell application id "org.uaro.ft8ua" to quit' & for i in $(seq 1 20); do kill -0 $P 2>/dev/null || { q=1; break; }; sleep 1; done
+          kill -9 $P 2>/dev/null || true; hdiutil detach -quiet -force "$M" || true
+          tail -15 run2.log
+          grep -q 'цикл подій запущено' run2.log || { echo "::error::режим браузера: цикл подій macOS не запущено"; exit 1; }
+          [ $ok = 1 ] || { echo "::error::режим браузера: /api/state не відповів"; exit 1; }
+          [ $q = 1 ] || { echo "::error::режим браузера: програма не вийшла за запитом macOS"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shot-${{ matrix.os }}", path: "shot*.png", if-no-files-found: ignore }

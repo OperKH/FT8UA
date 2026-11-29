@@ -195,7 +195,7 @@ public final class AdiImport {
         String time = m.get("TIME_ON") == null ? "" : m.get("TIME_ON").replaceAll("[^0-9]", "");
         if (time.length() == 3 || time.length() == 5) time = "0" + time;
         if (time.length() > 6) time = time.substring(0, 6);
-        if (!call.matches("[A-Z0-9/]{3,}") || !date.matches("\\d{8}") || !time.matches("\\d{4}(\\d{2})?")) { bad(res, body); return; }
+        if (!call.matches("[A-Z0-9/]{3,}") || !realDate(date) || !time.matches("([01]\\d|2[0-3])[0-5]\\d([0-5]\\d)?")) { bad(res, body); return; }
         String fc = foreign(m);
         if (fc != null) { res.foreign++; res.foreignCall = fc; bad(res, "інша станція " + fc + ": " + body); return; }
         String sub = up(m.get("SUBMODE")), mode = up(m.get("MODE"));
@@ -225,7 +225,7 @@ public final class AdiImport {
         LogStore.Qso q = new LogStore.Qso();
         q.call = call; q.grid = trim(m.get("GRIDSQUARE")); q.mode = mode; q.submode = sub.isEmpty() ? null : sub;
         q.rstSent = trim(m.get("RST_SENT")); q.rstRcvd = trim(m.get("RST_RCVD"));
-        q.date = date; q.timeOn = time; q.dateOff = digits(m.get("QSO_DATE_OFF")); q.timeOff = digits(m.get("TIME_OFF"));
+        q.date = date; q.timeOn = time; q.dateOff = realDate(digits(m.get("QSO_DATE_OFF"))) ? digits(m.get("QSO_DATE_OFF")) : ""; q.timeOff = digits(m.get("TIME_OFF"));
         q.band = band; q.freq = trim(m.get("FREQ")); q.station = trim(m.get("STATION_CALLSIGN")); q.myGrid = trim(m.get("MY_GRIDSQUARE"));
         q.comment = trim(m.get("COMMENT")); q.dxcc = dxcc == null ? null : dxcc.intValue(); q.qsl = qsl; q.lotw = lotw; q.lotwImport = lotw;
         store.add(q, now);
@@ -234,4 +234,12 @@ public final class AdiImport {
 
     static String trim(String s) { return s == null ? null : s.trim(); }
     static String digits(String s) { return s == null ? null : s.replaceAll("[^0-9]", ""); }
+
+    /** 27.11 (агенти-тестери): «20259999» проходив як дата й показувався «99.99.2025». Лише справжня дата 1930–2099. */
+    static boolean realDate(String d) {
+        if (d == null || !d.matches("(19[3-9]\\d|20\\d\\d)(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])")) return false;
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT);
+        f.setLenient(false);
+        try { f.parse(d); return true; } catch (java.text.ParseException e) { return false; }
+    }
 }

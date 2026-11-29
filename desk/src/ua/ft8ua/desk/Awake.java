@@ -67,6 +67,9 @@ final class Awake {
             c.add("gnome-session-inhibit"); c.add("--inhibit"); c.add("idle:suspend"); c.add("--reason"); c.add("FT8UA: не гасити екран");
         } else if (onPath("systemd-inhibit")) {
             c.add("systemd-inhibit"); c.add("--what=idle:sleep"); c.add("--who=FT8UA"); c.add("--why=Не гасити екран"); c.add("--mode=block");
+        } else if (onPath("xdg-screensaver")) { // 29.11 (правило 10): інші стільниці Linux — скидати лічильник заставки
+            c.add("sh"); c.add("-c"); c.add(pid > 0 ? "while kill -0 " + pid + " 2>/dev/null; do xdg-screensaver reset >/dev/null 2>&1; sleep 50; done" : "while true; do xdg-screensaver reset >/dev/null 2>&1; sleep 50; done");
+            return c;
         } else return null;
         c.add("sh"); c.add("-c"); c.add(loop);
         return c;

@@ -53,7 +53,7 @@ final class Updater {
     String plat() {
         if (!(app.pf instanceof App.Install)) return null;
         String p = ((App.Install) app.pf).updatePlat();
-        if (p != null) return p.isEmpty() ? null : p; // "" — оболонка не встановлює (macOS)
+        if (p != null) return p.isEmpty() ? "mac" : p; // "" — macOS: заміна всередині .app ламає підпис — нову версію показуємо, .dmg людина ставить сама (29.11, правило 10)
         return app.pf instanceof App.DeskScreen ? "desk" : "android";
     }
 
@@ -142,7 +142,7 @@ final class Updater {
             InputStream in = h.getInputStream();
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             try { byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0 && o.size() < 256 * 1024) o.write(b, 0, n); } finally { in.close(); }
-            Info x = parse(new String(o.toByteArray(), StandardCharsets.UTF_8), pl);
+            Info x = parse(new String(o.toByteArray(), StandardCharsets.UTF_8), "mac".equals(pl) ? "desk" : pl); // macOS: версія й код — ті самі, що в ПК-збірки
             app.set("upd_checked", String.valueOf(System.currentTimeMillis()));
             if (x == null) { state = "none"; info = null; return msg = "Для цієї платформи нової версії немає"; }
             if (!newer(x, Version.CODE)) { state = "none"; info = x; return msg = "У вас остання версія (" + App.VERSION + ")"; }
@@ -168,6 +168,11 @@ final class Updater {
     String download() {
         final Info x = info;
         if (x == null || !newer(x, Version.CODE)) return "!Немає нової версії — спершу «Перевірити»";
+        if ("mac".equals(plat())) { // 29.11 (правило 10): macOS — сторінка завантаження з новим .dmg
+            String u = base().replaceAll("update/?$", "download/");
+            boolean ok = app.pf instanceof App.Browser && ((App.Browser) app.pf).browse(u);
+            return ok ? "Відкрито сторінку завантаження — встановіть новий .dmg (Apple Silicon чи Intel)" : "!Новий .dmg — на " + u;
+        }
         File d = dir();
         if (d == null) return "!Немає теки для завантаження";
         d.mkdirs();

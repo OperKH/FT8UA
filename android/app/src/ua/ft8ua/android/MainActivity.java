@@ -43,11 +43,12 @@ public final class MainActivity extends Activity {
     /** Для запиту дозволу на геолокацію, коли користувач просить «Час по GPS». */
     static volatile MainActivity last;
 
+    static int wvTries; // спроби створити WebView після force-stop
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Crash.install(this);
         last = this;
-        quitAsk(getIntent());
         h.postDelayed(new Runnable() { public void run() { // як 1.0: раз на добу, поки не дозволено, — системне вікно «не оптимізувати батарею»
             try {
                 android.content.SharedPreferences p = getSharedPreferences("ft8ua", MODE_PRIVATE);
@@ -56,7 +57,14 @@ public final class MainActivity extends Activity {
             } catch (Throwable e) { ua.ft8ua.core.Report.err("запит роботи у фоні", e); }
         } }, 6000);
         getWindow().setStatusBarColor(Color.parseColor("#151515"));
-        wv = new WebView(this);
+        try { wv = new WebView(this); wvTries = 0; }
+        catch (RuntimeException e) { // 24.11: запуск одразу після force-stop — замок теки WebView ще тримає старий процес; чекаємо до ~7 с
+            if (++wvTries > 10) throw e;
+            ua.ft8ua.core.Report.ev("WebView зайнятий старим процесом — повтор " + wvTries);
+            h.postDelayed(new Runnable() { public void run() { recreate(); } }, 700);
+            return;
+        }
+        quitAsk(getIntent()); // огляд 27.11: після WebView — інакше при повторі (recreate) дія «Вимкнути» губилась
         wv.setBackgroundColor(Color.parseColor("#151515"));
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
@@ -97,7 +105,7 @@ public final class MainActivity extends Activity {
                     try {
                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("FT8UA", t));
-                        Toast.makeText(MainActivity.this, "Адресу скопійовано", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, "Скопійовано", Toast.LENGTH_SHORT).show();
                     } catch (Throwable e) { ua.ft8ua.core.Report.err("копіювання адреси", e); }
                 } });
             }

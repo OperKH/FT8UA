@@ -82,14 +82,14 @@ document.addEventListener(
 );
 function alerts(s) {
   if (s.cs != null) {
-    if (lastCs >= 0 && s.cs > lastCs && s.wb && !window.ua2) {
+    if (lastCs >= 0 && s.cs > lastCs && s.wb) {
       playSnd(s.snd, 0);
       toast((s.cf ? s.cf + ' — ' : '') + 'вас кличуть');
     }
     lastCs = s.cs;
   }
   if (s.qs != null) {
-    if (lastQl >= 0 && s.ql > lastQl && s.wb && !window.ua2) {
+    if (lastQl >= 0 && s.ql > lastQl && s.wb) {
       playSnd(s.snd, 1);
       toast('QSO записано в журнал');
     }
@@ -339,7 +339,7 @@ function poll() {
   var t0 = PLB;
   var tu = TOUCH;
   TOUCH = 0;
-  api('api/state' + (tu ? '?u=1' : ''), function (s) {
+  api('api/state?v=' + (document.hidden ? 0 : 1) + (tu ? '&u=1' : ''), function (s) { // 29.11: v — екран видно (сповіщення ОС на ПК — лише коли не видно)
     PLB = 0;
     var t1 = Date.now();
     s._rtt = t1 - t0;

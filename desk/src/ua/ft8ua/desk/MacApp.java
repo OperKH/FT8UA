@@ -88,10 +88,111 @@ final class MacApp {
         } catch (Throwable e) { System.out.println("macOS: меню — " + e); }
     }
 
+    private static void size(long o, String s, double w, double h) throws Throwable {
+        fn("objc_msgSend", FunctionDescriptor.ofVoid(P, P, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE)).invoke(o, sel(s), w, h);
+    }
+
+    /**
+     * Рідна поведінка вікна macOS (28.11). Викликати одразу після attach() у тому ж (головному) потоці; win — NSWindow вікна WebView.
+     * Звичайний застосунок (Dock, ⌘Tab, виходить наперед); позиція й розмір вікна запам'ятовуються (NSWindow frame autosave);
+     * повний екран (зелена кнопка, ⌃⌘F), мінімальний розмір; у меню — «Про FT8UA», «Вигляд», «Збільшити», «Усі вікна наперед», перелік вікон.
+     * Збій — програма працює далі без цих доповнень.
+     */
+    private static volatile long win; // NSWindow поточного вікна (onTerminate: чи ще видно)
+    private static volatile boolean miniNext; // 29.11: наступне вікно — одразу згорнути в Dock («Працювати далі» після червоної кнопки)
+
+    static void finish(boolean en, long win) {
+        MacApp.win = win;
+        try {
+            long app = msg(cls("NSApplication"), "sharedApplication");
+            msg(app, "setActivationPolicy:", 0L); // як у loop(): значок у Dock і ⌘Tab
+            if (win != 0) {
+                msg(win, "setCollectionBehavior:", msg(win, "collectionBehavior") | (1L << 7)); // NSWindowCollectionBehaviorFullScreenPrimary
+                size(win, "setContentMinSize:", 800, 560);
+                msg(win, "setFrameAutosaveName:", str("FT8UA")); // відновлює збережені позицію й розмір, далі зберігає сам
+                if (miniNext) { miniNext = false; msg(win, "miniaturize:", 0L); System.out.println("macOS: вікно згорнуто в Dock — програма працює далі"); }
+                else msg(app, "activateIgnoringOtherApps:", 1L);
+            } else msg(app, "activateIgnoringOtherApps:", 1L);
+            long bar = msg(app, "mainMenu"), n = bar == 0 ? 0 : msg(bar, "numberOfItems");
+            if (n < 3) return; // меню від attach() немає
+            long m = msg(msg(bar, "itemAtIndex:", 0L), "submenu"); // меню програми: «Про FT8UA» першим
+            msg(m, "insertItemWithTitle:action:keyEquivalent:atIndex:", str(en ? "About FT8UA" : "Про FT8UA"), sel("orderFrontStandardAboutPanel:"), str(""), 0L);
+            msg(m, "insertItem:atIndex:", msg(cls("NSMenuItem"), "separatorItem"), 1L);
+            long vi = msg(msg(cls("NSMenuItem"), "alloc"), "init"), v = msg(msg(cls("NSMenu"), "alloc"), "initWithTitle:", str(en ? "View" : "Вигляд"));
+            msg(msg(v, "addItemWithTitle:action:keyEquivalent:", str(en ? "Enter Full Screen" : "Повний екран"), sel("toggleFullScreen:"), str("f")), "setKeyEquivalentModifierMask:", (1L << 20) | (1L << 18)); // ⌃⌘F
+            msg(vi, "setSubmenu:", v);
+            msg(bar, "insertItem:atIndex:", vi, n - 1); // перед «Вікно»
+            long w = msg(msg(bar, "itemAtIndex:", n), "submenu"); // «Вікно» — тепер останнє
+            item(w, en ? "Zoom" : "Збільшити", "performZoom:", "");
+            msg(w, "addItem:", msg(cls("NSMenuItem"), "separatorItem"));
+            item(w, en ? "Bring All to Front" : "Усі вікна наперед", "arrangeInFront:", "");
+            msg(app, "setWindowsMenu:", w);
+            System.out.println("macOS: вікно й меню налаштовано (повний екран, позиція вікна)");
+        } catch (Throwable e) { System.out.println("macOS: вікно — " + e); }
+    }
+
+    private static String reopenUrl;
+
+    /**
+     * 28.11 (тестер, macOS 27): вікно WebView не створилось — екран у браузері, а головний потік спав: Dock показував «не відповідає»
+     * і значок стрибав. Тепер головний потік крутить цикл подій macOS (NSApp run): меню, ⌘Q і Dock → Вимкнути — через shutdown(),
+     * клік по значку в Dock знову відкриває браузер. Повертається лише при помилці (тоді — як раніше, сон).
+     */
+    static void loop(boolean en, Runnable onQuit, String url) {
+        try {
+            reopenUrl = url;
+            lib = SymbolLookup.libraryLookup("/usr/lib/libobjc.A.dylib", A);
+            long app = msg(cls("NSApplication"), "sharedApplication");
+            msg(app, "setActivationPolicy:", 0L); // NSApplicationActivationPolicyRegular — значок у Dock і меню
+            if (msg(app, "delegate") == 0) { // без вікна WebView делегата немає — свій клас з двома методами
+                long c = (long) fn("objc_allocateClassPair", FunctionDescriptor.of(P, P, ValueLayout.ADDRESS, P)).invoke(cls("NSObject"), A.allocateFrom("FT8UADelegate"), 0L);
+                MethodHandle add = fn("class_addMethod", FunctionDescriptor.of(ValueLayout.JAVA_BYTE, P, P, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+                MemorySegment t = L.upcallStub(MethodHandles.lookup().findStatic(MacApp.class, "onTerminate", MethodType.methodType(long.class, long.class, long.class, long.class)), FunctionDescriptor.of(P, P, P, P), A);
+                MemorySegment r = L.upcallStub(MethodHandles.lookup().findStatic(MacApp.class, "onReopen", MethodType.methodType(byte.class, long.class, long.class, long.class, byte.class)),
+                    FunctionDescriptor.of(ValueLayout.JAVA_BYTE, P, P, P, ValueLayout.JAVA_BYTE), A);
+                add.invokeWithArguments(c, sel("applicationShouldTerminate:"), t, A.allocateFrom("Q@:@"));
+                add.invokeWithArguments(c, sel("applicationShouldHandleReopen:hasVisibleWindows:"), r, A.allocateFrom("c@:@c"));
+                fn("objc_registerClassPair", FunctionDescriptor.ofVoid(P)).invoke(c);
+                msg(app, "setDelegate:", msg(msg(c, "alloc"), "init"));
+            }
+            attach(en, onQuit);
+            System.out.println("macOS: режим браузера, цикл подій запущено");
+            msg(app, "run"); // до виходу (System.exit із shutdown())
+        } catch (Throwable e) { System.out.println("macOS: цикл подій — " + e); }
+    }
+
+    /** Клік по значку в Dock, коли вікна немає (режим браузера), — відкрити екран у браузері знову. */
+    static byte onReopen(long self, long cmd, long app, byte visible) {
+        if (reopenUrl != null) Window.browse(Window.withKey(reopenUrl));
+        return 1;
+    }
+
     /** ⌘Q, Dock → Вимкнути, вихід із системи: shutdown() знімає передачу й закриває порт; до System.exit — NSTerminateLater (вихід із системи не скасовується). */
     static long onTerminate(long self, long cmd, long sender) {
+        // 0.1.7: під час передачі чи АВТО — спитати (червона кнопка останнього вікна теж приходить сюди: webview — «завершити після останнього вікна»)
+        if (Tray.busy() && !confirmQuit(Tray.en())) {
+            boolean shown = false;
+            try { shown = win != 0 && msg(win, "isVisible") != 0; } catch (Throwable e) { shown = false; }
+            if (!shown) { miniNext = true; Window.reopenMac(); } // вікно вже закрито — нове відкриється згорнутим у Dock (29.11, правило 10: як «Ні» → трей на Windows/Linux)
+            return 0; // NSTerminateCancel
+        }
         new Thread(quit, "ft8ua-mac-quit").start();
         return 2;
+    }
+
+    /** 0.1.7: вікно закрили під час передачі чи автопілота — NSAlert «Вимкнути FT8UA?» (головний потік). true — вимикати; збій — true, як було. */
+    static boolean confirmQuit(boolean en) {
+        try {
+            long a = msg(msg(cls("NSAlert"), "alloc"), "init");
+            msg(a, "setMessageText:", str(en ? "Quit FT8UA?" : "Вимкнути FT8UA?"));
+            msg(a, "setInformativeText:", str(en ? "Transmit or autopilot is on." : "Увімкнено передачу або автопілот."));
+            msg(a, "addButtonWithTitle:", str(en ? "Quit" : "Вимкнути"));
+            msg(a, "addButtonWithTitle:", str(en ? "Keep running" : "Працювати далі"));
+            msg(msg(cls("NSApplication"), "sharedApplication"), "activateIgnoringOtherApps:", 1L);
+            long r = msg(a, "runModal");
+            System.out.println("macOS: питання про вихід — " + (r == 1000 ? "вимкнути" : "працювати далі"));
+            return r == 1000; // NSAlertFirstButtonReturn
+        } catch (Throwable e) { System.out.println("macOS: питання про вихід — " + e); return true; }
     }
 
     /** Розмір головного екрана в точках; null — невідомо. */

@@ -17,7 +17,7 @@ run() { # run <мітка-фільтр> <клас і аргументи…>: п�
 }
 
 step "Компіляція: ядро (Java 8), ретранслятор, ПК, тести"
-rm -rf "$V/cls" "$V/tcls"; mkdir -p "$V/cls" "$V/tcls"
+rm -rf "$V/cls" "$V/tcls" "$V/ocls"; mkdir -p "$V/cls" "$V/tcls"
 "$J/javac" --release 8 -encoding UTF-8 -Xlint:-options -nowarn -d "$V/cls" $(find "$V/core/src" -name '*.java') 2>&1 | grep -v "Picked\|Note"
 [ -f "$V/cls/ua/ft8ua/core/App.class" ] && echo "Ядро: OK" || { echo "✗ ядро не компілюється"; exit 1; }
 "$J/javac" --release 8 -encoding UTF-8 -Xlint:-options -nowarn -cp "$V/cls:$SQ" -d "$V/cls" $(find "$V/relay/src" -name '*.java') "$V/desk/src/ua/ft8ua/desk/JdbcDb.java" "$V/desk/src/ua/ft8ua/desk/DeskSound.java" 2>&1 | grep -v "Picked\|Note"
@@ -31,6 +31,7 @@ if [ -f "$AJ" ]; then
 else echo "⚠ Android пропущено: немає android.jar (задайте ANDROID_JAR або FT8UA_TOOLS)"; fi
 "$J/javac" -encoding UTF-8 -nowarn -cp "$V/cls" -d "$V/tcls" $(ls "$V"/test/*.java | grep -v "DecParity\|DecoderBench\|/Golden.java\|RoundTrip\|Dump") 2>&1 | grep -v "Picked\|Note"
 [ -f "$V/tcls/CoreTest.class" ] || { echo "✗ тести не компілюються"; exit 1; }
+mkdir -p "$V/ocls" && "$J/javac" -encoding UTF-8 -nowarn -cp "$V/cls:$V/lib/jSerialComm-2.11.4.jar" -d "$V/ocls" "$V"/desk/src/ua/ft8ua/desk/{DeskOmni,DeskSerial,WinLook}.java "$V/test/desk/DeskOmniTest.java" "$V/test/desk/DeskRigctlTest.java" 2>&1 | grep -v "Picked\|Note"; cp "$V/desk/res/ft8ua_omnirig.ps1" "$V/ocls/"  # 0.1.7: OmniRig (міст — імітація)
 
 step "Версія: одна для всіх платформ (VERSION → ядро, Android), примітки до випуску"
 "$V/tools/version.sh" || bad "версія різна на платформах (tools/version.sh apply)"
@@ -56,6 +57,7 @@ if grep -rn "new Thread(" "$V/core/src" | grep -vE "/(Bg|Ft8Wsjt|Ft4Wsjt|Station
 
 step "Ядро: діапазони, цикли, локатор; VOX; PSK; годинник; змагання; стійкість"
 run "ЯДРО" CoreTest
+run "ПРАВДОПОДІБНІСТЬ" ua.ft8ua.core.PlausibleTest "$V/assets"
 run "VOX-ПЕР" ua.ft8ua.core.VoxCheckTest
 run "PSK:" PskTest
 run "ГОДИННИК" ua.ft8ua.core.ClockTest
@@ -72,6 +74,8 @@ run "CAT-РОЗБІР" CatParseTest "$V/test/cat/cat_parse.txt"
 run "СТОРОЖА" ua.ft8ua.core.CatGuardTest
 run "БАЗА ПК" JdbcDbTest
 run "ЗВУК-ТАЙМАУТ" ua.ft8ua.desk.DeskSoundTest
+o=$(timeout 120 "$J/java" --enable-native-access=ALL-UNNAMED -cp "$V/ocls:$V/cls:$V/lib/jSerialComm-2.11.4.jar" ua.ft8ua.desk.DeskOmniTest fake "$V/test/cat/fake_omnirig.py" 2>&1) || bad "OmniRig (міст)"; echo "$o" | grep -E "✗|OMNIRIG"
+o=$(timeout 180 bash "$V/test/cat/run_rigctld.sh" "$V/cls" "$V/ocls" "$V/lib/jSerialComm-2.11.4.jar" "$J/java" 2>&1); r=$?; echo "$o" | grep -E "✗|RIGCTLD|rigctld"; [ $r = 0 ] || [ $r = 2 ] || bad "rigctld (Hamlib)"  # 0.1.7: справжній rigctld; немає Hamlib — пропущено
 run "ІНСТРУМЕНТИ" ua.ft8ua.core.WebMoreTest
 run "КОМАНДИ" ua.ft8ua.core.CommandsGoldenTest "$V/test/cmd/commands_golden.txt"
 
@@ -79,6 +83,7 @@ step "QSO: сценарії, стрес, ефір двох станцій (FT8/F
 run "СЦЕНАРІЇ" QsoSim
 run "АВТОПІЛОТ" AutopilotTest
 run "ВІЛЬНА ЧАСТОТА" ua.ft8ua.core.FreeFreqTest
+run "ПРИЙОМ ВІД 100 ГЦ" ua.ft8ua.core.RxLoTest
 run "ЯК ТЕБЕ ЧУЮТЬ" ua.ft8ua.core.HeardWeakTest
 run "СТРЕС" QsoStress 7 3000 0.3
 run "ЕФІР" AirSim ft8 0

@@ -119,6 +119,12 @@ final class Qrz {
             java.io.OutputStream o = c.getOutputStream();
             o.write(b);
             o.close();
+            int code = c.getResponseCode();
+            if (code >= 400) { // 27.11 (UR5YPV, 403): показати, що саме відповів QRZ, а не лише код
+                InputStream es = c.getErrorStream();
+                String t = es == null ? "" : read(es).replaceAll("(?is)<(script|style)[^>]*>.*?</\\1>", " ").replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").trim(); // без CSS/JS сторінки
+                throw new java.io.IOException("HTTP " + code + (t.isEmpty() ? "" : ": " + (t.length() > 160 ? t.substring(0, 160) : t)));
+            }
             return read(c.getInputStream());
         } finally { c.disconnect(); }
     }
@@ -161,6 +167,8 @@ final class Qrz {
         String t = String.valueOf(e.getMessage()), l = t.toLowerCase(Locale.ROOT);
         if (l.contains("subscription") || l.contains("invalid") || l.contains("auth"))
             return "QRZ Logbook відмовив: " + t + " (потрібна підписка й правильний ключ API)";
+        if (t.startsWith("HTTP 403") || t.startsWith("HTTP 401"))
+            return "QRZ Logbook не пустив (" + t + "). Перевірте ключ API: QRZ.com → My Logbook → Settings → API Key, ключ має бути саме від логбука вашого позивного";
         return "Помилка QRZ Logbook: " + t;
     }
 

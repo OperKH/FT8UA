@@ -226,6 +226,13 @@ public final class QsoEngine {
         regen();
     }
 
+    /** 27.11 (тестер): «Після QSO — зупинити передачу». Кінець QSO або вичерпані виклики без автопілота: на CQ, але TX вимкнено. */
+    public boolean stopAfterQso;
+
+    void endQso() { resetToCQ(); stopIfAsked(); }
+
+    void stopIfAsked() { if (stopAfterQso && !autopilot && activated) { activated = false; Report.ev("QSO завершено — передачу вимкнено (Опції: «Після QSO»)"); } }
+
     /** Користувач обрав повідомлення: CQ — крок 1; мені — наступний крок; іншим — крок 1. */
     public synchronized void callStation(Rx m) {
         if (m == null || m.from.isEmpty()) return;
@@ -366,21 +373,21 @@ public final class QsoEngine {
         if (rr73Miss < 2) return false;
         rr73Miss = 0;
         rr73Call = "";
-        if (!newTarget(new ArrayList<Rx>())) resetToCQ();
+        if (!newTarget(new ArrayList<Rx>())) endQso();
         return true;
     }
 
     void silent(int seq) {
         if (seq == mySeq) return;
         if (order == 6) return;
-        if (order == 5) { if (txN > 0) resetToCQ(); return; } // Н7: 73 ще не передано — спершу передати
+        if (order == 5) { if (txN > 0) endQso(); return; } // Н7: 73 ще не передано — спершу передати
         if (order == 4 && txN == 0) return;
         if (order == 4 && rr73Tick(false)) return;
         noReplyCount++;
-        if (lim() > 0 && noReplyCount > lim()) {
+        if (lim() > 0 && noReplyCount >= lim()) {
             gaveUp();
-            if (!newTarget(new ArrayList<Rx>())) resetToCQ();
-        } else if (lim() == 0 && order == 4 && noReplyCount > 20) resetToCQ();
+            if (!newTarget(new ArrayList<Rx>())) endQso();
+        } else if (lim() == 0 && order == 4 && noReplyCount > 20) endQso();
     }
 
     void gaveUp() { if (haveTarget() && order == 1) noAnswer.mark(target, env.now()); } // Ж2: вичерпано виклики, ціль жодного разу не відповіла
@@ -426,7 +433,7 @@ public final class QsoEngine {
                 || (order == 4 && lim() > 0 && noReplyCount > lim() * 2)
                 || (order == 4 && QsoScan.callsMe(this, msgs) > 1)
                 || (order == 4 && lim() == 0 && noReplyCount > 20)) {
-            resetToCQ();
+            endQso();
             callsMe(msgs);
             setOrder(order);
             return;
@@ -441,9 +448,9 @@ public final class QsoEngine {
         boolean anyStrong = false;
         for (Rx m : msgs) if (!m.weak) { anyStrong = true; break; }
         if (anyStrong) noReplyCount++;
-        if (noReplyCount > lim() && lim() > 0) {
+        if (lim() > 0 && noReplyCount >= lim()) {
             gaveUp();
-            if (!newTarget(msgs)) { order = 6; target = "CQ"; }
+            if (!newTarget(msgs)) { order = 6; target = "CQ"; stopIfAsked(); }
             regen();
         }
     }

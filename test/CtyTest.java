@@ -11,7 +11,7 @@ public class CtyTest {
     public static void main(String[] a) throws Exception {
         Path d = Paths.get(a[0]);
         Cty cty = Cty.load(Files.readAllBytes(d.resolve("ua_cty.dat")), Files.readAllBytes(d.resolve("ua_cty_adif.txt")), Files.readAllBytes(Paths.get(a[1])));
-        c("довідник: " + cty.size() + " префіксів, версія " + cty.version, cty.loaded() && cty.size() > 20000);
+        c("довідник: " + cty.size() + " префіксів, версія " + cty.version, cty.loaded() && cty.size() > 20000 && cty.version.matches("\\d{8}")); // 27.11: було «SION» з «=VERSION»
         String[][] cases = {{"UT3UTX", "288", "Україна"}, {"US2YW", "288", "Україна"}, {"DL2AA", "230", "Німеччина"}, {"K1ABC", "291", "США"},
                 {"KE5I/SV8", "236", null}, {"N9ZTC/PY4", "108", null}, {"EA8/DL1ABC", "29", null}, {"UA0QNI/3", "54", null}, {"DL1ABC/P", "230", null},
                 {"W1AW/MM", "0", ""}, {"<...>", "0", ""}, {"JA2BB", "339", null}};

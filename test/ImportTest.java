@@ -55,6 +55,14 @@ public class ImportTest {
         long th = System.currentTimeMillis();
         AdiImport.Result r4 = new AdiImport(db, ls, "UT3UTX", 6L).run(f3, null);
         c("запис 1 МБ без меж — помилка, наступний імпортовано, швидко (" + r4 + ", " + (System.currentTimeMillis() - th) + " мс)", r4.errors == 1 && r4.added == 1 && System.currentTimeMillis() - th < 5000);
+        // 27.11 (агенти-тестери): «99.99.2025» — неіснуючі дата й час не імпортуються, справжні — так
+        File f4 = new File(dir, "dates.adi");
+        Files.write(f4.toPath(), (t("CALL", "BAD1") + t("QSO_DATE", "20259999") + t("TIME_ON", "1010") + t("MODE", "FT8") + "<EOR>\n"
+                + t("CALL", "BAD2") + t("QSO_DATE", "20250230") + t("TIME_ON", "1010") + t("MODE", "FT8") + "<EOR>\n"
+                + t("CALL", "BAD3") + t("QSO_DATE", "20250101") + t("TIME_ON", "2575") + t("MODE", "FT8") + "<EOR>\n"
+                + t("CALL", "GOOD1") + t("QSO_DATE", "20240229") + t("TIME_ON", "235959") + t("MODE", "FT8") + "<EOR>\n").getBytes(StandardCharsets.UTF_8));
+        AdiImport.Result r5 = new AdiImport(db, ls, "UT3UTX", 7L).run(f4, null);
+        c("неіснуючі дата/час (99.99, 30 лютого, 25:75) — помилки, 29.02.2024 — імпортовано (" + r5 + ")", r5.errors == 3 && r5.added == 1);
         if (a.length > 1 && new File(a[1]).exists()) {
             File big = new File(a[1]);
             long t0 = System.currentTimeMillis();

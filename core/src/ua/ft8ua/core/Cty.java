@@ -133,7 +133,7 @@ public final class Cty {
             m = CONT.matcher(t); if (m.find()) tc = m.group(1);
             String key = t.replaceAll("[\\(\\[\\{<~].*$", "").toUpperCase(Locale.ROOT);
             if (key.isEmpty()) continue;
-            if (key.startsWith("=VER")) { version = key.substring(4); continue; }
+            if (key.startsWith("=VER")) { if (key.matches("=VER\\d{8}")) version = key.substring(4); continue; } // 27.11: «=VERSION» — не дата (було «cty.dat: SION»)
             if (!key.startsWith("=") && key.length() > maxLen) maxLen = key.length();
             map.put(key, new Info(key, h.name, tcq, titu, tc, h.lat, h.lon, h.gmt, code == null ? 0 : code));
         }

@@ -114,22 +114,25 @@ final class ClockFix {
         List<Rx> out = null;
         for (int i = 0; i < l.size(); i++) {
             Rx r = l.get(i);
-            boolean bad = false;
-            if (r.weak && r.from.length() >= 3 && !r.from.contains("/")) {
-                Cty.Info ci = cy.find(r.from);
-                if (ci == null) bad = true;
-                else {
-                    String g = r.extra.length() >= 4 ? r.extra.substring(0, 4) : "";
-                    if (Locator.isGrid4(g) && !g.equals("RR73")) {
-                        double[] p = Locator.center(g);
-                        if (p != null && kmBetween(p[0], p[1], ci.lat, -ci.lon) > 5500) bad = true;
-                    }
-                }
-            }
+            boolean bad = implausible(cy, r);
             if (bad) { if (out == null) out = new ArrayList<Rx>(l.subList(0, i)); Report.ev("Відкинуто неправдоподібний декод: " + r.text + " (" + r.snr + " дБ)"); }
             else if (out != null) out.add(r);
         }
         return out == null ? l : out;
+    }
+
+    /** Слабкий декод, якому не можна вірити. 25.11 (тестер): «UT5ERZ EK2MMF/R NC39», «UT5ERZ A98FPV/R R AQ76» — /R і /P перевіряємо за основним позивним, локатор — і після «R»; інші з «/» (EA8/…, /MM) не чіпаємо. */
+    static boolean implausible(Cty cy, Rx r) {
+        if (!r.weak) return false;
+        String call = r.from.endsWith("/R") || r.from.endsWith("/P") ? r.from.substring(0, r.from.length() - 2) : r.from;
+        if (call.length() < 3 || call.contains("/")) return false;
+        Cty.Info ci = cy.find(call);
+        if (ci == null) return true;
+        String x = r.extra.startsWith("R ") ? r.extra.substring(2) : r.extra;
+        String g = x.length() >= 4 ? x.substring(0, 4) : "";
+        if (!Locator.isGrid4(g) || g.equals("RR73")) return false;
+        double[] p = Locator.center(g);
+        return p != null && kmBetween(p[0], p[1], ci.lat, -ci.lon) > 5500;
     }
 
     static double kmBetween(double la1, double lo1, double la2, double lo2) {

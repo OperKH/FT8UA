@@ -37,6 +37,8 @@ For every radio: mode USB (or USB-D / U-DIG / DATA), filter not narrower than 2.
 - **VOX** — the app only sends audio; TX is keyed by the VOX of the radio or interface (SignaLink). The app doesn't know the frequency: after a band change press **Done**.
 - **CAT** — TX and frequency via cable commands. The radio follows the band selected in the app.
 - **RTS / DTR** — TX via a serial port line (Digirig, home-made interfaces). Frequency via CAT if a model is selected.
+- **OmniRig** (Windows) — if OmniRig already controls your radio: model **OmniRig (Windows)**, port **OmniRig 1** or **OmniRig 2**. The radio model, port and PTT are set up in the OmniRig window. The option appears only when OmniRig is installed.
+- **Hamlib rigctld** (Windows, Linux, macOS) — if rigctld controls your radio: model **Hamlib rigctld**, port **rigctld 127.0.0.1:4532**. The radio model, port and baud rate are set when starting rigctld. The option appears when rigctld is running.
 
 **Levels:**
 - RX: empty-band noise in the green zone of the meter, not red. Adjust on the radio (USB/DATA output level), not the speaker volume.
@@ -55,7 +57,8 @@ Start with the lamp — the line with a dot under the band button. Tap it to see
 - TX won't turn on — check callsign and locator (Options → Station); with VOX press **Done**.
 - The app transmits but the radio doesn't. With VOX — check VOX on the radio (interface) and the volume. With CAT — **Radio check** (Options → Transceiver); port, model, CI-V and baud rate must match the radio menu.
 - The radio switches to transmit but there is no power — in the radio menu select USB (not the microphone) as the transmit audio source; on a PC check the audio output and volume.
-- CAT not responding — try another port, put ferrites on the cable; on a PC close other programs using the port.
+- CAT not responding — try another port, put ferrites on the cable; on a PC close other programs using the port. **CAT test** tries other baud rates itself and keeps the one the radio answers on.
+- The radio shows two COM ports — only one is needed: the one where **CAT test** shows the frequency. If they are named Enhanced and Standard — Enhanced.
 - The radio hangs in TX or power jumps — RF on the cable: ferrites, a shorter USB cable, lower power.
 
 ### Nobody hears me

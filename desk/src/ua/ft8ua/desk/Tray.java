@@ -60,6 +60,13 @@ final class Tray {
         } catch (Throwable e) { System.out.println("Трей: " + e); icon = null; return false; }
     }
 
+    /** 29.11: сповіщення ОС (Windows) — повідомлення значка в треї; немає значка — false. */
+    static boolean message(String title, String body) {
+        TrayIcon i = icon;
+        if (i == null) return false;
+        try { i.displayMessage(title, body, TrayIcon.MessageType.INFO); return true; } catch (Throwable e) { return false; }
+    }
+
     /** Один раз за запуск, після першого закриття вікна: програма не вимкнулась. */
     static void hidden() {
         if (icon == null || told) return;

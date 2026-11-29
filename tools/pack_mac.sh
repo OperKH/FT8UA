@@ -28,7 +28,7 @@ PV="1.$(echo "$V" | cut -d. -f2-3)"
 APP="$T/app/FT8UA.app"; PL="$APP/Contents/Info.plist"
 M="FT8UA приймає звук з трансивера (вхід звукової карти) для розшифровки FT8/FT4."
 /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription $M" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string $M" "$PL"  # jpackage уже додає типовий
-/usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 12.0" "$PL" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion 12.0" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 12.0" "$PL"  # jpackage уже ставить 10.11 — Add мовчки не спрацьовував
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" "$PL"   # показувати 0.x.y, а не 1.x.y пакета
 /usr/libexec/PlistBuddy -c "Add :LSAppNapIsDisabled bool true" "$PL"   # фонове вікно не сповільнювати (таймери передачі)
 codesign --force --deep --sign - "$APP"   # ad-hoc: Apple Silicon без підпису взагалі не запускає

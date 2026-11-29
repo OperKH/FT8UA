@@ -233,7 +233,7 @@ public final class DeskMain {
         app = new App(db, platform(), Cycle.SYSTEM);
         final App a0 = app;
         if ("?".equals(app.setting("theme", "?")) && app.setting("callsign", "").isEmpty()) { String th = systemTheme(); if (th != null) app.set("theme", th); } // 23.11 (тестер: «не подобається чорний»): нова установка — тема системи; у кого вже працює — без змін
-        Tray.busy = () -> a0.qso.activated() || a0.qso.autopilot || a0.station.transmitting();
+        Tray.busy = () -> running && (a0.qso.activated() || a0.qso.autopilot || a0.station.transmitting()); // вихід уже йде (⌘Q, «Вимкнути») — не питати
         Tray.en = () -> "1".equals(a0.setting("lang", "0")); // меню й підказка трею — мовою інтерфейсу
         for (String k : new String[]{"in", "out", "port", "rig", "ptt"}) if (opt.containsKey(k)) app.set("desk." + k, opt.get(k));
         openRig();
@@ -247,7 +247,11 @@ public final class DeskMain {
         Window.KEY = app.ownerKey(); // 21.11 (2а)
         server = new LocalServer(http, app);
         server.spoolDir = new File(System.getProperty("java.io.tmpdir"));
-        server.start(!app.lanOn());
+        // 27.11 (черга 0.1.7): після автооновлення нова копія стартує, поки стара ще тримає порт (BindException) — чекаємо до 20 с
+        for (int i = 0; ; i++) {
+            try { server.start(!app.lanOn()); break; }
+            catch (java.net.BindException e) { if (i >= 40 || !opt.containsKey("replace-jar")) throw e; Thread.sleep(500); }
+        }
         app.localPort = server.port();
         System.out.println("FT8UA 2.0: http://127.0.0.1:" + server.port() + "/  дані: " + dir);
         Thread timer = new Thread(new Runnable() {
@@ -306,7 +310,17 @@ public final class DeskMain {
         }
     }
 
-    final class DeskPlatform implements App.DeskScreen, App.Platform, App.Devices, App.Sharer, ua.ft8ua.core.Lamp.Health, App.Files, App.Images, App.Mailer, App.Dirs, App.Lan, App.Install, App.Browser {
+    final class DeskPlatform implements App.DeskScreen, App.Platform, App.Devices, App.Sharer, ua.ft8ua.core.Lamp.Health, App.Files, App.Images, App.Mailer, App.Dirs, App.Lan, App.Install, App.Browser, App.Alerts, App.Battery, App.Gps {
+        /** 29.11 (правило 10): GPS на ПК — USB-приймач NMEA (Опції → Станція → «GPS-приймач»). */
+        public void gpsTime(final App.GpsDone d) { DeskGps.read(app.setting("gps_port", ""), new DeskGps.Fix() { public void done(long ofs, double la, double lo, String err) { d.done(ofs, err); } }); }
+        public void location(final App.LocDone d) { DeskGps.read(app.setting("gps_port", ""), new DeskGps.Fix() { public void done(long ofs, double la, double lo, String err) { d.done(la, lo, err); } }); }
+        public int batteryLevel() { return DeskBattery.level(); } // 29.11 (правило 10): ноутбук — як телефон
+        public boolean charging() { return DeskBattery.charging(); }
+        /** 29.11 (правило 10): сповіщення ОС, коли вікна не видно (як шторка Android). */
+        boolean away() { return System.currentTimeMillis() - app.uiSeenAt > 5000; }
+        boolean en() { return "1".equals(app.setting("lang", "0")); }
+        public void called(String from, int snr, String text) { if (away()) DeskNotify.show(from + (en() ? " is calling you (" + snr + " dB)" : " викликає вас (" + snr + " дБ)"), text); }
+        public void info(String msg) { if (away() && !"0".equals(app.setting("phone_alerts", "1"))) DeskNotify.show("FT8UA", msg); }
         public boolean browse(String url) {
             return Window.browse(url); // macOS — без java.awt
         }
@@ -330,7 +344,7 @@ public final class DeskMain {
         public String save(String name, byte[] data) {
             try { File f = filesFile(name); f.getParentFile().mkdirs(); java.nio.file.Files.write(f.toPath(), data); return f.getAbsolutePath(); } catch (Throwable e) { return null; }
         }
-        public Boolean rigConnected() { return cat != null && !serial.lost; }
+        public Boolean rigConnected() { return cat != null && !serial.isLost(); }
         public Boolean backgroundAllowed() { return null; }
         public String share(String name, byte[] data) { return shareReport(dataRoot, name, data); }
         /** Windows: картка у «Зображення\\FT8UA», лист — у поштовій програмі (mailto не вміє вкладення: файл показуємо в Провіднику). */
@@ -347,10 +361,11 @@ public final class DeskMain {
                 d.mkdirs();
                 File f = new File(d, fileName);
                 java.nio.file.Files.write(f.toPath(), jpeg);
+                if (DeskMail.attach(to, subject, body, f)) return "Лист для " + to + " з карткою відкрито в поштовій програмі"; // 29.11 (правило 10): вкладення, як на Android
                 String u = "mailto:" + to + "?subject=" + enc(subject) + "&body=" + enc(body);
                 boolean sent = false;
                 if (!WinLook.MAC) try { java.awt.Desktop.getDesktop().mail(new java.net.URI(u)); sent = true; } catch (Throwable e) { } // немає поштової програми для AWT — запасний шлях нижче
-                if (!sent && (WinLook.WIN || WinLook.MAC)) WinLook.openUrl(u);
+                if (!sent) WinLook.openUrl(u); // 29.11: і Linux (xdg-open)
                 WinLook.reveal(f); // зручність; файл уже збережено
                 return "Лист для " + to + " відкрито. Додайте картку " + f.getName() + " із «Зображення\\FT8UA» вкладенням";
             } catch (Throwable e) { return null; }
@@ -380,10 +395,11 @@ public final class DeskMain {
             } catch (IOException e) { return null; }
         }
         public List<String> soundDevices(boolean in) { return DeskSound.devices(in); }
-        public List<String> serialPorts() { return DeskSerial.ports(); }
+        public List<String> serialPorts() { return DeskSerial.ports(app.setting("rigctld_addr", "")); }
         public String rigStatus() {
-            if (cat == null) return !serial.error.isEmpty() ? serial.error : "VOX".equals(app.setting("desk.ptt", "VOX")) ? "не підключено (VOX)" : "порт не вибрано";
-            return app.setting("desk.rig", "") + ", " + app.setting("desk.port", "").split(" — ")[0] + ", PTT " + app.setting("desk.ptt", "VOX");
+            if (cat == null) return !serial.err().isEmpty() ? serial.err() : "VOX".equals(app.setting("desk.ptt", "VOX")) ? "не підключено (VOX)" : "порт не вибрано";
+            String om = serial.omniState();
+            return app.setting("desk.rig", "") + ", " + app.setting("desk.port", "").split(" — ")[0] + ", PTT " + app.setting("desk.ptt", "VOX") + (om == null ? "" : " · " + om);
         }
         public String soundStatus() {
             AudioIn ai = sound.audioIn();
@@ -391,7 +407,7 @@ public final class DeskMain {
             double d = ai.drift();
             return "запис " + inRate + " Гц" + (d != 1.0 ? String.format(Locale.ROOT, ", поправка кодека %.4f", d) : "") + "; передача " + sound.rate() + " Гц";
         }
-        public String reopenRig() { serial.close(); cat = null; openRig(); return cat == null && !app.setting("desk.port", "").isEmpty() ? serial.error : ""; }
+        public String reopenRig() { serial.close(); cat = null; openRig(); return cat == null && !app.setting("desk.port", "").isEmpty() ? serial.err() : ""; }
         public void quit() { shutdown(); }
         public boolean restart() { // спершу звільнити порт і файли, потім новий процес
             new Thread(new Runnable() { public void run() { try { Thread.sleep(300); } catch (InterruptedException ignored) { } if (server != null) server.stop(); relaunch(); shutdown(); } }).start();
@@ -413,14 +429,16 @@ public final class DeskMain {
         if (port.isEmpty()) return;
         Rigs.Rig rig = Rigs.byName(rigName);
         int mode = ptt.equals("CAT") ? Cat.PTT_CAT : ptt.equals("RTS") ? Cat.PTT_RTS : ptt.equals("DTR") ? Cat.PTT_DTR : Cat.PTT_VOX;
-        Cat c = new Cat(rig == null ? Cat.ICOM : rig.set, app.rigCiv(rig), mode, serial);
+        int br = Rigs.bridgeSet(port); // 0.1.7: OmniRig / rigctld — свій набір, передача командою (RTS/DTR налаштовано в мості)
+        if (br >= 0 && mode != Cat.PTT_VOX) mode = Cat.PTT_CAT;
+        Cat c = new Cat(br >= 0 ? br : rig == null ? Cat.ICOM : rig.set, app.rigCiv(rig), mode, serial);
         if (serial.open(port, app.rigBaud(rig), c)) {
             c.ptt(false); // після обриву: спершу зняти передачу
             if ("1".equals(app.setting("desk.rts", "0")) && Rigs.rtsHandshake(rig) && mode != Cat.PTT_RTS) serial.setRts(true); // 22.11: Yaesu з CAT RTS — інакше мовчить
             cat = c;
             c.setFreq(app.qso.band);
             c.setUsbMode();
-        } else System.out.println(serial.error);
+        } else System.out.println(serial.err());
     }
 
     /** Відкриття звуку — з тайм-аутом (звуковий сервер, що завис, не блокує старт); пізніше відкриється саме, якщо система оживе. */
@@ -429,6 +447,7 @@ public final class DeskMain {
         final String out = app.setting("desk.out", ""), in = app.setting("desk.in", "");
         boolean done = DeskSound.call(new Runnable() {
             public void run() {
+                sound.outBits = "32".equals(app.setting("out_bits", "16")) ? 32 : 16; try { sound.outWant = Integer.parseInt(app.setting("out_rate", "48000").trim()); } catch (Exception e) { sound.outWant = 48000; } // 29.11 (правило 10): формат виходу, як на Android
                 sound.openOut(out);
                 if (!wav) inRate = sound.openIn(in, app.sink, new AudioIn.Clock() { public long ms() { return app.cycle.now(); } });
             }

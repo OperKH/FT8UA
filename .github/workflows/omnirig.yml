@@ -1,0 +1,47 @@
+# 0.1.7: OmniRig на Windows — міст ft8ua_omnirig.ps1 у справжньому Windows PowerShell 5.1 (DeskOmniTest ps, COM — імітація)
+# і справжній OmniRig: тихе встановлення, COM-об'єкт OmniRig.OmniRigX, стан Rig 1 «не налаштовано» (трансивера в CI немає).
+name: OmniRig (Windows)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desk/src/ua/ft8ua/desk/DeskOmni.java', 'desk/src/ua/ft8ua/desk/DeskSerial.java', 'desk/res/ft8ua_omnirig.ps1', 'test/desk/DeskOmniTest.java', '.github/workflows/omnirig.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: Компіляція (ядро, міст, тест)
+        shell: bash
+        run: |
+          mkdir -p cls ocls
+          javac --release 8 -encoding UTF-8 -nowarn -d cls $(find core/src -name '*.java')
+          javac -encoding UTF-8 -nowarn -cp "cls;lib/jSerialComm-2.11.4.jar" -d ocls desk/src/ua/ft8ua/desk/DeskOmni.java desk/src/ua/ft8ua/desk/DeskSerial.java desk/src/ua/ft8ua/desk/WinLook.java test/desk/DeskOmniTest.java
+          cp desk/res/ft8ua_omnirig.ps1 ocls/
+      - name: Міст у PowerShell 5.1 (COM — імітація)
+        shell: bash
+        env: { FT8UA_OMNI_MOCK: '1' }
+        run: java --enable-native-access=ALL-UNNAMED -cp "ocls;cls;lib/jSerialComm-2.11.4.jar" ua.ft8ua.desk.DeskOmniTest ps
+      - name: Справжній OmniRig — встановлення, COM, стан «не налаштовано»
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest https://www.dxatlas.com/OmniRig/Files/OmniRig.zip -OutFile o.zip
+          $h = (Get-FileHash o.zip).Hash; Write-Host "OmniRig.zip sha256 $h"
+          if ($h -ne '46654EC3BA2FE9FF23A21EDAA657C46E0E9867B62B254968A3C4436DD81531A8') { Write-Host '::warning::OmniRig.zip змінився з 28.11.2026' }
+          Expand-Archive o.zip o
+          Start-Process o\OmniRigSetup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          reg query HKCR\OmniRig.OmniRigX | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'OmniRig.OmniRigX не зареєстровано' }
+          $t = "$env:RUNNER_TEMP\ft8ua_omnirig.ps1"
+          [IO.File]::WriteAllText($t, (Get-Content -Raw -Encoding utf8 desk/res/ft8ua_omnirig.ps1), (New-Object Text.UTF8Encoding $true))
+          $out = 'FA;FA14074000;MD2;TX1;RX;FA;' | powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $t 1
+          Write-Host "міст: $out"
+          if ("$out" -notmatch '^ST0 ') { throw "очікував ST0 (Rig 1 не налаштовано), отримав: $out" }
+          if ("$out" -match 'ER') { throw "помилка мосту: $out" }
+          Get-Process OmniRig -ErrorAction SilentlyContinue | Stop-Process -Force

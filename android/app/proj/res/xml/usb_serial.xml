@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- USB-перетворювачі CAT: Android пам'ятає дозвіл («Завжди відкривати FT8UA»), тож після перепідключення вікно дозволу не вискакує щоразу. -->
+<resources>
+    <usb-device vendor-id="1027"/>  <!-- 0403 FTDI -->
+    <usb-device vendor-id="4292"/>  <!-- 10C4 Silicon Labs CP210x -->
+    <usb-device vendor-id="6790"/>  <!-- 1A86 CH340/CH9102 -->
+    <usb-device vendor-id="1659"/>  <!-- 067B Prolific -->
+    <usb-device vendor-id="1155"/>  <!-- 0483 STM32 VCP (Malamute) -->
+    <usb-device vendor-id="11914"/> <!-- 2E8A Raspberry Pi RP2040 -->
+    <usb-device vendor-id="4617"/>  <!-- 1209 pid.codes -->
+    <usb-device vendor-id="5824"/>  <!-- 16C0 Van Ooijen / Teensy -->
+</resources>

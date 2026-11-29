@@ -64,6 +64,7 @@ public final class Ft8Service extends Service {
     volatile Cat cat;
     final BtSerial bt = new BtSerial();
     final UsbSerial usb = new UsbSerial();
+    volatile ua.ft8ua.core.cat.Rigctl rigctl; // 29.11 (правило 10): Hamlib rigctld у мережі — як на ПК
     android.content.BroadcastReceiver usbRx;
     Thread recThread, timer, txThread;
     String soundErr = "";
@@ -98,6 +99,8 @@ public final class Ft8Service extends Service {
             db = new AndroidDb(getDatabasePath("ft8ua2.db").getPath());
             migrate10(db);
             app = new App(db, new Plat(), Cycle.SYSTEM);
+            if ("?".equals(app.setting("theme", "?")) && app.setting("callsign", "").isEmpty()) // 29.11 (правило 10): нова установка — тема системи, як на ПК
+                app.set("theme", (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "0" : "1");
             app.deviceKind = "phone";
             try { // шаблон QSL-картки з 1.0 (той самий пакет при оновленні)
                 java.io.File qt = new java.io.File(getFilesDir(), "qsl_template.img");
@@ -370,12 +373,18 @@ public final class Ft8Service extends Service {
     synchronized void openRig() {
         bt.close();
         usb.close();
+        ua.ft8ua.core.cat.Rigctl rc0 = rigctl; rigctl = null; if (rc0 != null) rc0.close();
         cat = null;
         String port = app.setting("desk.port", ""), rigName = app.setting("desk.rig", ""), ptt = app.setting("desk.ptt", "VOX");
         Rigs.Rig rig = Rigs.byName(rigName);
         int mode = ptt.equals("CAT") ? Cat.PTT_CAT : ptt.equals("RTS") ? Cat.PTT_RTS : ptt.equals("DTR") ? Cat.PTT_DTR : Cat.PTT_VOX;
         int baud = app.rigBaud(rig);
-        if (port.startsWith("BT:")) {
+        if (Rigs.isRigctl(port)) { // 29.11: адреса — з Опцій (rigctld на ПК чи Raspberry Pi у мережі)
+            ua.ft8ua.core.cat.Rigctl r = new ua.ft8ua.core.cat.Rigctl();
+            rigctl = r;
+            final Cat c = new Cat(Cat.RIGCTLD, 0, mode == Cat.PTT_VOX ? Cat.PTT_VOX : Cat.PTT_CAT, r);
+            if (r.open(port, c)) { c.ptt(false); cat = c; c.setFreq(app.qso.band); c.setUsbMode(); }
+        } else if (port.startsWith("BT:")) {
             final Cat c = new Cat(rig == null ? Cat.ICOM : rig.set, app.rigCiv(rig), mode, bt);
             if (bt.open(this, port.substring(3).trim(), c)) { c.ptt(false); cat = c; c.setFreq(app.qso.band); c.setUsbMode(); }
         } else if (port.startsWith("USB:")) {
@@ -615,6 +624,7 @@ public final class Ft8Service extends Service {
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 boolean open = MainActivity.shown; // 24.11: екран відкрито — звук і значок без спливаючого вікна (воно закривало TX і АВТО)
+                if (open && !"0".equals(app.setting("web_beep", "1")) && !"0".equals(app.setting("snd_set", "1"))) return; // 29.11 (правило 10): програма відкрита — звук вибраного набору й повідомлення на екрані, як на ПК
                 nm.createNotificationChannel(open ? new NotificationChannel("call_open", en() ? "You are being called (app open)" : "Вас кличуть (програма відкрита)", NotificationManager.IMPORTANCE_DEFAULT)
                         : new NotificationChannel("call", en() ? "You are being called" : "Вас кличуть", NotificationManager.IMPORTANCE_HIGH));
                 Intent li = new Intent(Ft8Service.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -637,7 +647,7 @@ public final class Ft8Service extends Service {
                         .setContentTitle("FT8UA").setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg)).setAutoCancel(true).setContentIntent(pi).build());
             } catch (Throwable e) { android.util.Log.e("FT8UA2", "info", e); }
         }
-        public Boolean rigConnected() { String p = app.setting("desk.port", ""); return cat != null && !(p.startsWith("USB:") && usb.lost) && !(p.startsWith("BT:") && bt.lost); }
+        public Boolean rigConnected() { String p = app.setting("desk.port", ""); ua.ft8ua.core.cat.Rigctl rc = rigctl; return cat != null && !(p.startsWith("USB:") && usb.lost) && !(p.startsWith("BT:") && bt.lost) && !(rc != null && rc.lost); }
         public Boolean backgroundAllowed() {
             try { return ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()); } catch (Throwable e) { return null; }
         }
@@ -661,8 +671,8 @@ public final class Ft8Service extends Service {
             for (AudioDeviceInfo d : am.getDevices(in ? AudioManager.GET_DEVICES_INPUTS : AudioManager.GET_DEVICES_OUTPUTS)) l.add(label(d));
             return l;
         }
-        public List<String> serialPorts() { List<String> l = new ArrayList<String>(UsbSerial.ports(Ft8Service.this)); l.addAll(bt.bonded(Ft8Service.this)); return l; }
-        public String rigStatus() { return cat != null ? app.setting("desk.rig", "") + ", " + app.setting("desk.port", "") : !usb.error.isEmpty() ? usb.error : bt.error.isEmpty() ? ("VOX".equals(app.setting("desk.ptt", "VOX")) ? "не підключено (VOX)" : "порт не вибрано") : bt.error; }
+        public List<String> serialPorts() { List<String> l = new ArrayList<String>(UsbSerial.ports(Ft8Service.this)); l.addAll(bt.bonded(Ft8Service.this)); String ra = app.setting("rigctld_addr", ""); if (!ra.trim().isEmpty()) l.add(ua.ft8ua.core.cat.Rigctl.portName(ra)); return l; } // 29.11: rigctld у мережі — коли задано адресу
+        public String rigStatus() { ua.ft8ua.core.cat.Rigctl rc = rigctl; return cat != null ? (rc != null && !rc.error.isEmpty() ? rc.error : app.setting("desk.rig", "") + ", " + app.setting("desk.port", "")) : rc != null && !rc.error.isEmpty() ? rc.error : !usb.error.isEmpty() ? usb.error : bt.error.isEmpty() ? ("VOX".equals(app.setting("desk.ptt", "VOX")) ? "не підключено (VOX)" : "порт не вибрано") : bt.error; }
         public String soundStatus() {
             AudioIn ai = audioIn;
             if (ai == null) return soundErr.isEmpty() ? "запис не відкрито" : soundErr;
@@ -673,6 +683,9 @@ public final class Ft8Service extends Service {
         public String inputKind() { // 22.11: лише вбудований мікрофон серед входів — трансивер не підключено
             try {
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return "denied";
+                AudioRecord r = rec; // 29.11 (автор, S24): вхід, з якого запис іде насправді; список усіх входів має й Bluetooth/годинник — попередження мовчало
+                AudioDeviceInfo rd = r != null ? r.getRoutedDevice() : null;
+                if (rd != null) return rd.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC ? "mic" : "";
                 AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
                 for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
                     int t = d.getType();
@@ -681,7 +694,7 @@ public final class Ft8Service extends Service {
                 return "mic";
             } catch (Throwable e) { return ""; }
         }
-        public String reopenRig() { openRig(); String p = app.setting("desk.port", ""); return cat == null && p.startsWith("BT:") ? bt.error : cat == null && p.startsWith("USB:") ? usb.error : ""; }
+        public String reopenRig() { openRig(); String p = app.setting("desk.port", ""); ua.ft8ua.core.cat.Rigctl rc = rigctl; return cat == null && p.startsWith("BT:") ? bt.error : cat == null && p.startsWith("USB:") ? usb.error : cat == null && rc != null ? rc.error : ""; }
         public void quit() {
             final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
             h.post(new Runnable() { public void run() {

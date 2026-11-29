@@ -49,14 +49,17 @@ step "База 2.0 і перенесення з 1.0 (синтетична баз
 step "Країни/DXCC за позивним (cty.dat AD1C)"
 timeout 300 "$J/java" -Xmx256m $X CtyTest "$V/assets" "$V/assets/ua_countries.txt" "$ADI" 2>&1 | grep -v Picked | grep -E "✗|КРАЇНИ|журнал US2YW"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
 
+step "Імпорт ADI: граничні, cp1251, без дублів, неіснуючі дати (27.11: раніше лише з журналом US2YW)"
+rm -rf "$V/imptest"; timeout 900 "$J/java" -Xmx64m $X ImportTest "$V/imptest" "$ADI" 2>&1 | grep -v "Picked\|WARN" | grep -E "✗|ІМПОРТ|US2YW"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
 if [ -f "$ADI" ]; then
-  step "Імпорт ADI (граничні, cp1251, без дублів) + з браузера через HTTP (US2YW 91 МБ, пам'ять 96 МБ)"
-  rm -rf "$V/imptest"; timeout 900 "$J/java" -Xmx64m $X ImportTest "$V/imptest" "$ADI" 2>&1 | grep -v "Picked\|WARN" | grep -E "✗|ІМПОРТ|US2YW"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
+  step "Імпорт з браузера через HTTP (US2YW 91 МБ, пам'ять 96 МБ)"
   timeout 600 "$J/java" -Xmx96m $X HttpImportTest "$V/imptest" "$ADI" 2>&1 | grep -v "Picked\|WARN" | grep -E "ІМПОРТ|impMsg"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
 else skip "імпорт US2YW (немає $ADI)"; fi
 
 step "Екран 2.0 наскрізно (ПК без вікна): VOX, Розробник, тестовий ефір, QSO, журнал, карта, спектр, лампа, звіт"
 timeout 400 bash "$V/test/ui/run_e2e.sh" 2>&1 | grep -E "^FAIL|УСЕ ЗЕЛЕНЕ|ПРОВАЛЕНО"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
+step "CAT через віртуальний порт: імітація Icom, адреса CI-V з відповіді, лампа, «Тест CAT» (27.11)"
+timeout 300 bash "$V/test/cat/run_pty.sh" 2>&1 | grep -E "^FAIL|УСЕ ЗЕЛЕНЕ|ПРОВАЛЕНО|пропущено"; r=${PIPESTATUS[0]}; [ $r = 0 ] || [ $r = 2 ] || fail=1
 echo; echo "=== QRZ.com проти мок-сервера"; timeout 200 bash "$V/test/ui/run_qrz.sh" | grep -E "✗|УСЕ ЗЕЛЕНЕ"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
 echo; echo "=== Добовий звіт"; timeout 200 bash "$V/test/ui/run_day.sh" | grep -E "^FAIL|УСЕ ЗЕЛЕНЕ"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
 echo; echo "=== Віддалений доступ: програма → ретранслятор → браузер"; timeout 200 bash "$V/test/ui/run_remote.sh" | grep -E "✗|УСЕ ЗЕЛЕНЕ"; [ "${PIPESTATUS[0]}" = 0 ] || fail=1

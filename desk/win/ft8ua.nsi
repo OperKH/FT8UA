@@ -34,6 +34,8 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "UARO, UT3UTX"
 !define MUI_UNICON "${STAGE}\ft8ua.ico"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION RunApp
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirLeave
+!insertmacro MUI_PAGE_DIRECTORY ; 27.11 (тестер): тека на вибір; остання частина шляху — завжди FT8UA (DirLeave)
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -59,6 +61,32 @@ Function .onInit
     Abort
   ${EndIf}
   SetRegView 64
+  ; 27.11 (тестер): тека на вибір — оновлення (і тихе /S) ставить у ту саму теку (InstallDirRegKey читав би 32-бітний розділ);
+  ; /D=… з командного рядка має перевагу (тоді $INSTDIR уже не типовий)
+  ReadRegStr $0 HKLM "${UKEY}" "InstallLocation"
+  ${If} $0 != ""
+  ${AndIf} $INSTDIR == "$PROGRAMFILES64\FT8UA"
+    StrCpy $INSTDIR $0
+  ${EndIf}
+  Call FixDir
+FunctionEnd
+
+; Огляд 27.11: шлях, набраний вручну (D:\Apps), — видалення стерло б чужі D:\Apps\lib і runtime. Остання частина — завжди FT8UA.
+Function FixDir
+  StrCpy $0 $INSTDIR 1 -1
+  ${If} $0 == "\"
+    StrCpy $INSTDIR $INSTDIR -1
+  ${EndIf}
+  StrLen $1 $INSTDIR
+  IntOp $1 $1 - 6
+  StrCpy $0 $INSTDIR "" $1
+  ${If} $0 != "\FT8UA"
+    StrCpy $INSTDIR "$INSTDIR\FT8UA"
+  ${EndIf}
+FunctionEnd
+
+Function DirLeave
+  Call FixDir
 FunctionEnd
 
 Function un.onInit
@@ -169,6 +197,14 @@ Section "FT8UA"
   File /r "${STAGE}\lib"
   File /r "${STAGE}\runtime"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ; Огляд 27.11: поза Program Files тека успадкувала б «Змінювати» для всіх користувачів — чужий webview.dll чи jar
+  ; запустився б при оновленні з правами адміністратора. Права — як у Program Files: адміністратори й система — усе, інші — читання.
+  StrLen $1 "$PROGRAMFILES64\"
+  StrCpy $0 $INSTDIR $1
+  ${If} $0 != "$PROGRAMFILES64\"
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /T /C /Q'
+    Pop $0
+  ${EndIf}
   Call WebView2
 
   ; В15: робоча тека — $INSTDIR (запис лише адміністратору): avaje-webview завантажує webview.dll з поточної теки, а її поклав

@@ -33,6 +33,7 @@
   --okbg:rgba(76,208,125,.15);
   --okbtn:#1E8E4A;
   --red:#EF5B4F;
+  --pink:#F48FB1;
   --errtx:#FF8A80;
   --errbg:rgba(239,91,79,.18);
   --errbtn:#D32F2F;
@@ -75,6 +76,7 @@
   --okbg:rgba(23,115,58,.10);
   --okbtn:#17733A;
   --red:#C62828;
+  --pink:#C2185B;
   --errtx:#B71C1C;
   --errbg:rgba(198,40,40,.08);
   --errbtn:#C62828;
@@ -2487,6 +2489,11 @@ body.wide .lday{
   font-size:calc(15px*var(--fz));
   cursor:pointer;
 }
+.donb{
+  border-color:var(--pink);
+  color:var(--pink);
+  background:color-mix(in srgb,var(--pink) 12%,transparent);
+}
 .quitb svg{
   width:20px;
   height:20px;
@@ -2830,3 +2837,29 @@ input:focus-visible,textarea:focus-visible{
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* 19.11 (перевірка Windows): кружок/квадратик вибору не впритул до тексту (пробіл у content WebView2 стискав) */
 .chs .bi:before{display:inline-block;min-width:1.5em}
+/* 0.1.7 А1: картка «Підключення» в «Ефірі» до першої розшифровки (макет Kartka/Bez) */
+.cnc{margin:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.cnc h2{margin:0;font-size:calc(18px*var(--fz));font-weight:700;color:var(--ac)}
+.cnc h2 i{font-style:normal;font-weight:400;font-size:calc(13px*var(--fz));color:var(--tx2);margin-left:6px}
+.cnc p{margin:0;color:var(--tx2);font-size:calc(13px*var(--fz));line-height:1.4}
+.cnst{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 0;border-top:1px solid var(--line)}
+.cnst>div:nth-child(2){flex:1;min-width:0}
+.cnst b{display:block;font-size:calc(15px*var(--fz));color:var(--tx)}
+.cnst span{font-size:calc(13px*var(--fz));color:var(--tx2)}
+.cni{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;border:2px solid var(--dis);color:var(--tx2);box-sizing:border-box}
+.cni.ok{border-color:var(--ok);color:var(--ok)}
+.cni.no{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.cnb{min-height:44px;border:1px solid var(--ac);border-radius:10px;background:transparent;color:var(--ac);font-weight:700;font-size:calc(14px*var(--fz));padding:0 14px;cursor:pointer;flex:none}
+.cnb.f{background:var(--ac);color:var(--onac)}
+.cnb.q{border-color:var(--dis);color:var(--tx)}
+.cnst.cur{background:var(--acbg);border-radius:10px;padding:8px 10px;margin:4px -10px 0;border-top-color:transparent}
+.cnst em{display:block;font-style:normal;font-size:calc(13px*var(--fz));color:var(--tx2);margin-top:6px;line-height:1.4}
+.cnst em.ok{color:var(--ok)}
+.cnst em.no{color:var(--ac)}
+.cnf{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cnf input{flex:1 1 120px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);padding:0 12px;font-size:calc(15px*var(--fz));text-transform:uppercase}
+.cnc.snd{margin:4px 0 10px}
+.cnc.snd>p:not(:last-child){margin-top:4px;font-weight:700;color:var(--tx)}
+.cnw{background:var(--acbg);border-radius:8px;padding:10px 12px}
+.cnw b{display:block;color:var(--ac);font-size:calc(15px*var(--fz))}
+.cnw span{font-size:calc(13px*var(--fz));color:var(--tx)}

@@ -15,6 +15,7 @@ final class Guards {
     long catRetryAt;
     int swrBad;
     boolean swrWarned, alcWarned;
+    boolean meterTx, alcThisTx, alcHinted; int alcRuns; // 0.1.7 (Б6): ALC зависокий кілька передач поспіль
     long apStart;
     boolean apWas;
 
@@ -23,6 +24,18 @@ final class Guards {
         app.qso.setActivated(false);
         app.station.stopTx();
         if (app.qso.autopilot) { app.qso.autopilot = false; app.set("autopilot", "0"); app.note("АВТО вимкнено захистом передачі — причину див. у повідомленні"); } // 22.11: причина — в alert/ev того, хто викликав
+    }
+
+    /** Б5: перед першою передачею сеансу — одна підказка (TX не зупиняє): вихід звуку на монітор; порт і модель є, а керування VOX. */
+    private volatile boolean txHinted;
+    void txHints() {
+        if (txHinted || app.dev.active() || !(app.pf instanceof App.Devices)) return;
+        txHinted = true;
+        String out = app.setting("desk.out", ""), m = "";
+        if (out.matches("(?i).*(hdmi|displayport|display audio|monitor|монітор|nvidia).*")) m = "Вихід звуку «" + out + "» схожий на монітор — FT8 в ефір не піде. Виберіть звукову карту трансивера: Опції → Звук";
+        else if ("VOX".equals(app.setting("desk.ptt", "VOX")) && !app.setting("desk.port", "").isEmpty() && !app.setting("desk.rig", "").isEmpty() && ua.ft8ua.core.cat.Cat.hasPtt(ua.ft8ua.core.cat.Rigs.byName(app.setting("desk.rig", "")) == null ? 0 : ua.ft8ua.core.cat.Rigs.byName(app.setting("desk.rig", "")).set))
+            m = "Порт трансивера вибрано, а керування — VOX. Надійніше «Керування: CAT»: передача вмикається командою (Опції → Трансивер)";
+        if (!m.isEmpty()) { Report.ev("Підказка перед TX: " + m); alert(m); }
     }
 
     /** Повідомлення на екран і сповіщення оболонки. */
@@ -81,19 +94,35 @@ final class Guards {
         try { if (app.pf instanceof App.Devices && !app.dev.active() && !app.setting("desk.rig", "").isEmpty()) k = ((App.Devices) app.pf).cat(); } catch (Throwable ignored) { } // без моделі (лише PTT через RTS/DTR) — не опитуємо
         long now = System.currentTimeMillis();
         if (k != catObj) { catObj = k; catOpenAt = now; catProbeAt = now + 2000; }
-        if (k == null || now < catProbeAt || app.station.transmitting()) return;
+        if (k != null && k.civWas >= 0) {
+            String a = hex2(k.civWas), b = hex2(k.civ);
+            k.civWas = -1;
+            app.set("desk.civ", b);
+            Report.ev("CI-V: трансивер відповідає з адреси " + b + " (у налаштуваннях було " + a + ") — адресу змінено");
+            String m = ua.ft8ua.core.cat.Rigs.byCiv(k.civ), rig = app.setting("desk.rig", ""); // А2: підказати модель за адресою
+            alert("CI-V: трансивер відповідає з адреси " + b + ", а не " + a + ". Адресу змінено в Опціях → Трансивер" + (m.isEmpty() || java.util.Arrays.asList(m.split(", ")).contains(rig.replace("ICOM ", "")) ? "" : ". Це типова адреса " + m + " — якщо у вас інша модель, виберіть її там само"));
+            if (app.qso.band > 0 && !app.station.transmitting()) app.pf.setDial(app.qso.band); // частота й режим, надіслані на стару адресу, не дійшли
+        }
+        if (k == null || now < catProbeAt || app.station.transmitting() || catScan) return;
         boolean ok = catReplied();
-        catProbeAt = now + (ok ? 60000 : 5000);
+        catProbeAt = now + (ok ? 30000 : 5000);
         k.readFreq();
     }
 
-    /** Трансивер відповів на запит частоти після останнього підключення. */
+    static String hex2(int v) { String h = Integer.toHexString(v & 0xFF).toUpperCase(java.util.Locale.ROOT); return h.length() < 2 ? "0" + h : h; }
+
+    // 27.11 (US5VAC, UR5WAI, WOLF-Lite): одна відповідь за підключення тримала лампу зеленою, хоча далі трансивер мовчав.
+    static final long CAT_FRESH_MS = 75000;
+
+    /** Трансивер відповідав після останнього підключення й не пізніше ніж CAT_FRESH_MS тому. */
     boolean catReplied() {
         Object o = catObj;
-        return o instanceof ua.ft8ua.core.cat.Cat && ((ua.ft8ua.core.cat.Cat) o).freqAt >= catOpenAt;
+        if (!(o instanceof ua.ft8ua.core.cat.Cat)) return false;
+        long at = ((ua.ft8ua.core.cat.Cat) o).freqAt;
+        return at >= catOpenAt && System.currentTimeMillis() - at < CAT_FRESH_MS;
     }
 
-    /** Порт відкрито давно (> 12 с), а трансивер так і не відповів. */
+    /** Порт відкрито давно (> 12 с), а трансивер не відповідає (ще жодного разу або вже понад CAT_FRESH_MS). */
     boolean catSilent() { return catObj != null && !catReplied() && System.currentTimeMillis() - catOpenAt > 12000; }
 
     // 23.11 (автор): програму забувають вимкнути — телефони тестерів добами слухали тишу без трансивера (батарея).
@@ -116,8 +145,11 @@ final class Guards {
         ((App.Devices) app.pf).quit();
     }
 
+    /** «Тест CAT» перебирає швидкості (Commands.baudScan): порт навмисно перевідкривається — сторожа й опитування мовчать. */
+    volatile boolean catScan;
+
     void catGuard() {
-        if (!(app.pf instanceof App.Devices) || !(app.pf instanceof Lamp.Health)) return;
+        if (!(app.pf instanceof App.Devices) || !(app.pf instanceof Lamp.Health) || catScan) return;
         String port = app.setting("desk.port", "");
         if (port.isEmpty() || app.dev.active()) { app.catLost = false; catWas = false; return; }
         Boolean on = ((Lamp.Health) app.pf).rigConnected();
@@ -150,7 +182,11 @@ final class Guards {
         App.Devices dv = app.pf instanceof App.Devices ? (App.Devices) app.pf : null;
         ua.ft8ua.core.cat.Cat c = dv == null ? null : dv.cat();
         if (c == null) return;
-        if (!app.station.transmitting()) { c.swr = -1; c.alc = -1; swrBad = 0; return; }
+        if (!app.station.transmitting()) {
+            if (meterTx) { meterTx = false; alcRuns = alcThisTx ? alcRuns + 1 : 0; alcThisTx = false; alcHint(); }
+            c.swr = -1; c.alc = -1; swrBad = 0; return;
+        }
+        meterTx = true;
         if (!c.readMeters()) return;
         boolean sw = c.swr >= 120 && !"0".equals(app.setting("swr_alarm", "1"));
         if (sw && !swrWarned) app.note("Увага! КСХ зависокий.");
@@ -163,9 +199,26 @@ final class Guards {
                 alert("Передачу зупинено: КСХ ≥ 3 кілька секунд поспіль. Перевірте антену й кабель.");
             }
         } else swrBad = 0;
+        if (c.alc > 120) alcThisTx = true;
         boolean al = c.alc > 120 && !"0".equals(app.setting("alc_alarm", "1"));
         if (al && !alcWarned) app.note("Увага! ALC зависокий.");
         alcWarned = al;
+    }
+
+    /** 0.1.7 (Б6): ALC зависокий дві передачі поспіль, а нас ніхто не чув 20 хв (PSK Reporter відповів, прямих відповідей немає) — раз на сеанс. */
+    void alcHint() {
+        if (alcHinted || alcRuns < 2 || app.dev.active()) return;
+        PskHeard ph = app.pskHeard;
+        long now = System.currentTimeMillis(), win = 20 * 60000L;
+        if (ph.at <= 0 || !ph.error.isEmpty()) return; // PSK Reporter не відповідав — «нас не чули» не знаємо
+        for (PskHeard.Spot q : ph.spots) if (now - q.ts < win) return;
+        for (Long t : ph.direct().values()) if (now - t < win) return;
+        alcHinted = true;
+        String out = app.setting("desk.out", "");
+        String m = "Звук іде не з FT8UA? ALC зависокий дві передачі поспіль, а нас ніхто не чув. Перевірте: вихід звуку" + (out.isEmpty() ? "" : " «" + out + "»")
+                + " — звукова карта трансивера (Опції → Звук); джерело модуляції для DATA у трансивері — USB, не мікрофон; гучність передачі менша";
+        Report.ev(m);
+        alert(m);
     }
 
     /** Ліміти автопілота (1.0 checkAutopilotLimits): кількість QSO, години, CQ поспіль без відповіді, заряд батареї. */

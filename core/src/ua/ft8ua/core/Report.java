@@ -74,9 +74,9 @@ public final class Report {
             "contest.on", "contest.cat", "contest.assisted", "contest.freq", "contest.no", "contest.unlocked", "cqmod", "crash_auto", "cty_checked", "deep",
             "desk.baud", "desk.civ", "desk.in", "desk.out", "desk.port", "desk.ptt", "desk.rig", "desk.rts", "dev.rec", "dev.reply", "dev.unlocked", "filter.cont", "filter.dxcc",
             "filter.prefixes", "gps_time_at", "gps_time_auto", "gps_time_ofs", "hunt.dxcc", "hunt.on", "hunt.prefixes", "idle_off", "imp.at", "imp.from", "imp.to", "in_gain_db",
-            "in_source", "keep_screen", "lang", "migrated_at", "migrated_from_10", "my.call", "my.grid", "my_rig", "my_antenna", "noreply", "ntp_at", "ntp_auto",
+            "in_source", "keep_screen", "lang", "migrated_at", "migrated_from_10", "my.call", "my.grid", "my_rig", "my_antenna", "noreply", "after_qso", "ntp_at", "ntp_auto",
             "out_bits", "out_rate", "phone_alerts", "psk_spot", "pttdelay", "rate_fix", "remote_on", "remote_tx", "snd_set", "swr_alarm", "swr_stop", "synfreq",
-            "theme", "tx_band", "txdelay", "txhz", "tx_pwr", "upd_auto", "upd_checked", "vibrate", "volume", "vox_band", "vox_seen", "wav_rec", "web_beep"));
+            "theme", "tx_band", "tx_lo", "tx_hi", "rx_wide", "txdelay", "txhz", "tx_pwr", "upd_auto", "upd_checked", "vibrate", "volume", "vox_band", "vox_seen", "wav_rec", "web_beep"));
 
     /** У звіті приховано: секрети, особисте і все про віддалений доступ (пристрій, токен, PIN, сесії), крім «увімкнено» / «дозвіл TX». */
     static boolean hidden(String k) {
@@ -132,6 +132,7 @@ public final class Report {
                 .append(" · Java ").append(System.getProperty("java.version")).append(" · ").append(System.getProperty("java.vm.name")).append('\n');
         Runtime rt = Runtime.getRuntime();
         b.append("Пам'ять: ").append((rt.totalMemory() - rt.freeMemory()) / 1048576).append(" / ").append(rt.maxMemory() / 1048576).append(" МБ\n");
+        try { b.append("Підключення: ").append(app.lamp.connLine()).append('\n'); } catch (Throwable e) { err("звіт: підключення", e); }
         try { String hw = app.heardWeak.text(); if (!hw.isEmpty()) b.append("Як тебе чують: ").append(hw).append('\n'); } catch (Throwable e) { err("звіт: як чують", e); }
         return b.toString();
     }
