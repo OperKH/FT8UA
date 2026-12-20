@@ -869,9 +869,7 @@ function render() {
     crashSeen = S.crashAsk;
     $('dCrash').classList.add('on');
   }
-  ['cycA', 'cycC'].forEach(function (id) {
-    $(id).classList.toggle('tx', !!S.tx);
-  });
+  cycDraw(); // колір і фаза смужки циклу — cycDraw (ua2_live.js): за слотом, а не за поточним PTT
   $('cntA').textContent = S.msgs && S.msgs.length ? 'У циклі ' + (S.ndec || 0) + ' · усього ' + S.msgs.length : 'Текст';
   if (cur == 'log' && S.qs !== window._lqs) {
     window._lqs = S.qs;

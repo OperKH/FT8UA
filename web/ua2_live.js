@@ -296,28 +296,57 @@ function impWatch() {
     } else toast('Імпорт: ' + S.impPct + '%');
   }, 1500);
 }
-// лінія циклу — CSS-анімація на цикл кроком 1 с (17.11). Плавна (linear) на телефоні тримала ~1 ядро:
+// лінія циклу — крок 1 с (17.11). Плавна (linear) на телефоні тримала ~1 ядро:
 // WebView перемальовує кожен кадр (S24: 103 % ядра проти 29 % з кроком 1 с і ~20 % без смужки).
-// JS лише ставить фазу; перезапуск — коли змінився слот або годинник з'їхав > 250 мс.
+// Положення ставить таймер на межі кроку прямо від годинника станції (не CSS-анімація з від'ємною затримкою: коли смужка
+// ховалась — display:none при перемиканні вкладок, — браузер скасовував анімацію, а після показу запускав її з тією самою
+// затримкою, тобто зі старою фазою; смужка відставала на час, поки була схована).
+// Колір — за слотом, а не за PTT: слот передачі червоний від 0 до 100 %, а не лише поки звучить сигнал
+// (FT8 ~12,6 с з 15, FT4 ~5 с з 7,5 — далі смужка ставала синьою ще до кінця слоту).
+var CYC = { off: null, slot: 0, txN: null, n: null, pred: false, t: 0 };
 function cycSync() {
   try {
     if (!S || !S.utc || !S.slot) return;
-    var off = S.utc - (S._at || Date.now()),
-      c = cycSync;
-    if (c.slot === S.slot && (Math.abs(off - c.off) < 250 || S._rtt > 1500)) return; // Н5: повільна відповідь (сайт) — оцінка неточна, лишаємо попередню
-    c.slot = S.slot;
-    c.off = off;
-    var ph = (((Date.now() + off) % S.slot) + S.slot) % S.slot;
-    ['cycA', 'cycC'].forEach(function (id) {
-      var e = $(id),
-        i = e && e.querySelector('i');
-      if (!i) return;
-      i.style.animation = 'none';
-      void i.offsetWidth; // примусово скинути анімацію
-      i.style.animation = 'cycRun ' + S.slot + 'ms steps(' + Math.max(1, Math.round(S.slot / 1000)) + ') -' + Math.round(ph) + 'ms infinite';
-    });
+    var off = S.utc - (S._at || Date.now());
+    if (CYC.off === null || CYC.slot !== S.slot || (Math.abs(off - CYC.off) >= 250 && !(S._rtt > 1500))) { // Н5: повільна відповідь (сайт) — оцінка неточна, лишаємо попередню
+      CYC.off = off;
+      CYC.slot = S.slot;
+    }
+    if (S.tx) CYC.txN = Math.floor((Date.now() + CYC.off) / CYC.slot); // PTT у цьому слоті — слот червоний до кінця
+    cycDraw();
   } catch (e) {}
 }
+function cycDraw() {
+  if (typeof CYC === 'undefined' || !CYC.slot) return; // ще не було відповіді стану
+  clearTimeout(CYC.t);
+  var now = Date.now() + CYC.off,
+    n = Math.floor(now / CYC.slot),
+    ph = now - n * CYC.slot,
+    st = Math.max(1, Math.round(CYC.slot / 1000)), // кроків на слот: FT8 — 15 по 1 с, FT4 — 8 по ~0,94 с
+    sm = CYC.slot / st,
+    k = Math.min(st - 1, Math.floor(ph / sm)),
+    tx;
+  if (CYC.n !== n) { // новий слот: «це слот передачі» (TX увімкнено і парність слоту = S.seq) — фіксуємо на початку; TX, увімкнений посеред слоту, вже початий слот не фарбує
+    CYC.n = n;
+    CYC.pred = !!(S && S.act && S.seq != null && n % 2 === +S.seq);
+  }
+  tx = !!((CYC.pred && S.act) || CYC.txN === n); // TX вимкнули до початку сигналу — синій; PTT у цьому слоті — червоний до кінця
+  var x = 'translateX(' + ((k / st) * 100 - 100).toFixed(3) + '%)';
+  ['cycA', 'cycC'].forEach(function (id) {
+    var e = $(id),
+      i = e && e.querySelector('i');
+    if (!i) return;
+    if (i._x !== x) {
+      i.style.transform = x;
+      i._x = x;
+    }
+    e.classList.toggle('tx', tx);
+  });
+  CYC.t = setTimeout(cycDraw, (k + 1) * sm - ph + 15); // наступна межа кроку
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) cycDraw(); // фонова вкладка: таймери пригальмовані — при поверненні одразу правильна фаза
+});
 var lgShown = 0;
 var noteSeen = -1,
   PLB = 0,

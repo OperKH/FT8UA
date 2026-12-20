@@ -362,10 +362,6 @@ body.voxw.dev #app{
 .cyc.tx i{
   background:var(--red);
 }
-@keyframes cycRun{
-  from{transform:translateX(-100%)}
-  to{transform:translateX(0)}
-}
 /* ---- таблиця */
 .hdr{
   margin:6px 1px 0;
